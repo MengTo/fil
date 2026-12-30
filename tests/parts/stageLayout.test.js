@@ -378,3 +378,26 @@ test('revealView: the least move that shows a box, or none', () => {
   const tall = revealView(view, [800, 600], [100, 2000, 200, 4000], 48);
   assert.equal(tall.y + 2000 * 0.5, 48);
 });
+
+test('Imported artboards fit their own previews even beside a wide poster', () => {
+  const row = (key, w, artboard = true) => ({
+    key, artboard, frames: [
+      { bp: 'base', w, h: 500 },
+      { bp: 'phone', w: Math.min(w, 390), h: 300 },
+    ],
+  });
+  const result = layoutSite({
+    rows: [row('poster', 10991), row('site', 1440), row('component', 265),
+      row('a', 1000, false), row('b', 1300, false)],
+    colGap: 80,
+  });
+  assert.deepEqual(result.rows.map((r) => r.x1), [11461, 1910, 610, 1770, 1770]);
+  assert.deepEqual(result.frames.filter(f => f.bp === 'phone').map(f => f.x),
+    [11071, 1520, 345, 1380, 1380]);
+  assert.equal(result.box[2], 11461);
+  for (const r of result.rows) {
+    const view = rowView([860, 710], r, { pad: 40, top: 28, min: 0.05 });
+    assert.ok(view.x + r.x1 * view.z <= 821);
+    assert.ok(Math.abs(view.y + r.y * view.z - 68) <= 0.51);
+  }
+});

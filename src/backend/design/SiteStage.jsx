@@ -65,7 +65,10 @@ export default function SiteStage({
       store
         .text(a)
         .then((t) => store.livify(t, workspaceId || a.workspace_id))
-        .then((html) => setSaved((m) => new Map(m).set(k, { id: a.id, html })))
+        .then((html) => {
+          store.setPaperWidth(k, html);
+          setSaved((m) => new Map(m).set(k, { id: a.id, html }));
+        })
         .catch(() => {})
         .finally(() => reading.current.delete(a.id));
     }
@@ -106,6 +109,12 @@ export default function SiteStage({
   // (Put away, under a design system's own view or the data's, they stay
   // as they were, loaded, so coming back shows them at once.)
   const lastDrawn = useRef(new Set());
+  const [rest, setRest] = useState(null);
+  useEffect(() => {
+    if (!show) return;
+    const id = setTimeout(() => setRest(cam), 120);
+    return () => clearTimeout(id);
+  }, [cam, show]);
   const drawn = useMemo(() => {
     const out = new Set();
     if (!show || !rect) return lastDrawn.current;
@@ -118,10 +127,17 @@ export default function SiteStage({
     for (const f of scene.frames) {
       const id = f.key + '|' + f.bp;
       const near = f.x < vx1 && f.x + f.w > vx0 && f.y < vy1 && f.y + f.h > vy0;
-      if (near || f.key === scene.key) seen.current.set(id, now);
-      const recent = now - (seen.current.get(id) || 0) < LINGER;
+      // A Pen frame carries its own size. Avoid waking a full browser
+      // document merely to measure an offscreen sheet.
+      const close = f.artboard
+        ? f.x * cam.z + cam.x < rect.width * 1.12 && (f.x + f.w) * cam.z + cam.x > -rect.width * .12 &&
+          f.y * cam.z + cam.y < rect.height * 1.12 && (f.y + f.h) * cam.z + cam.y > -rect.height * .12
+        : near;
+      if (f.key === scene.key || (close && (!f.artboard || cam === rest || lastDrawn.current.has(id))))
+        seen.current.set(id, now);
+      const recent = now - (seen.current.get(id) || 0) < (f.artboard ? 650 : LINGER);
       if (recent) out.add(id);
-      else if (!heights.has(id) && measuring < 2) {
+      else if (!f.artboard && htmlOf(f.key) && !heights.has(id) && measuring < 2) {
         measuring++;
         out.add(id);
       }
@@ -130,11 +146,11 @@ export default function SiteStage({
     return out;
     // `tick` lets go of those out of view a while.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, rect, cam, scene, heights, tick]);
+  }, [show, rect, cam, rest, scene, heights, saved, docs, tick]);
 
   const ed = scene?.editable;
   return (
-    <div className="dz-layer" hidden={!show} aria-hidden="true">
+    <div className={'dz-layer' + (scene?.frames.some((f) => f.key === scene.key && (f.artboard || f.denseSvg)) ? ' is-paper' : '')} hidden={!show} aria-hidden="true">
       {rect && (
         <div
           className="dz-layer-stage"
@@ -156,16 +172,22 @@ export default function SiteStage({
               {scene.frames.map((f) => {
                 const id = f.key + '|' + f.bp;
                 const covered = !!ed && ed.key === f.key && ed.bp === f.bp;
+                const html = htmlOf(f.key);
+                // For very large Pen pages the editor already owns a live
+                // copy. Never parse that board a second time behind itself.
+                // Give the active editor priority over the two previews.
+                const large = f.artboard && f.key === scene.key &&
+                  !then(f.key) && html?.length > 1500000;
                 return (
                   <Slot
                     key={id}
                     f={f}
-                    html={htmlOf(f.key)}
+                    html={html}
                     seq={seqOf(f.key)}
                     epoch={epochOf(f.key)}
                     add={add}
                     bg={bgs.get(f.key) || null}
-                    drawn={drawn.has(id)}
+                    drawn={drawn.has(id) && (!large || (!!ed && !covered))}
                     covered={covered}
                     store={store}
                   />
@@ -194,7 +216,7 @@ const Slot = memo(function Slot({
 }) {
   return (
     <div
-      className={'dz-pv' + (covered ? ' is-covered' : '')}
+      className={'dz-pv' + (covered ? ' is-covered' : '') + (f.artboard || f.denseSvg ? ' is-paper' : '')}
       style={{
         left: f.x,
         top: f.y,

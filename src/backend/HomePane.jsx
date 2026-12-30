@@ -24,7 +24,12 @@ const TABS = [
 ];
 const VISUAL = ['image', 'video', '3d'];
 const time = (iso) => (iso ? Date.parse(iso) : 0);
-const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const count = (n, one, many) => {
+  const word = n === 1 ? one : many;
+  const labels = { canvas:'Arbeitsfläche', canvases:'Arbeitsflächen',
+    project:'Projekt', projects:'Projekte', file:'Datei', files:'Dateien' };
+  return n+' '+(globalThis.filMacLanguage === 'de' ? labels[word] || word : word);
+};
 // The shape of each cell in a project's cover, by how many it shows, so a
 // canvas miniature in it isn't stretched.
 const CELLS = {
@@ -115,7 +120,12 @@ export default function HomePane({
       <div className="lib">
         <nav className="lv-home-tools" aria-label="Make">
           {TOOLS.map(([id, icon, name, what, key, color]) => (
-            <a key={id} className="lv-home-tool" href={'#' + id}>
+            <a key={id} className="lv-home-tool" href={'#' + id}
+              onClick={(event) => {
+                if (id !== 'chat' || !globalThis.filMacLanguage || !window.webkit?.messageHandlers?.filChat) return;
+                event.preventDefault();
+                window.webkit.messageHandlers.filChat.postMessage({ action: 'show' });
+              }}>
               <span className="lv-home-toolic" aria-hidden="true">
                 <Icon name={icon} style={color && { color }} />
               </span>

@@ -1,0 +1,951 @@
+{
+  "capture": {
+    "before": [
+      {
+        "name": "in",
+        "first": 48,
+        "changes": 24,
+        "median": 34,
+        "maximum": 69,
+        "gapOver50": 4,
+        "unroundedInputMs": 1000
+      },
+      {
+        "name": "out",
+        "first": 65,
+        "changes": 18,
+        "median": 47,
+        "maximum": 97,
+        "gapOver50": 3,
+        "unroundedInputMs": 1000
+      },
+      {
+        "name": "in",
+        "first": 74,
+        "changes": 6,
+        "median": 53,
+        "maximum": 112,
+        "gapOver50": 3,
+        "unroundedInputMs": 400
+      },
+      {
+        "name": "out",
+        "first": 92,
+        "changes": 4,
+        "median": 107,
+        "maximum": 122,
+        "gapOver50": 3,
+        "unroundedInputMs": 400
+      },
+      {
+        "name": "move",
+        "first": 94,
+        "changes": 3,
+        "median": 138,
+        "maximum": 138,
+        "gapOver50": 2,
+        "unroundedInputMs": 300
+      },
+      {
+        "name": "back",
+        "first": 37,
+        "changes": 5,
+        "median": 58,
+        "maximum": 58,
+        "gapOver50": 4,
+        "unroundedInputMs": 300
+      }
+    ],
+    "after": [
+      {
+        "name": "in",
+        "first": 33,
+        "changes": 42,
+        "median": 24,
+        "maximum": 43,
+        "gapOver50": 0,
+        "unroundedInputMs": 1000
+      },
+      {
+        "name": "out",
+        "first": 30,
+        "changes": 53,
+        "median": 22,
+        "maximum": 33,
+        "gapOver50": 0,
+        "unroundedInputMs": 1000
+      },
+      {
+        "name": "in",
+        "first": 31,
+        "changes": 21,
+        "median": 21,
+        "maximum": 31,
+        "gapOver50": 0,
+        "unroundedInputMs": 400
+      },
+      {
+        "name": "out",
+        "first": 35,
+        "changes": 16,
+        "median": 22,
+        "maximum": 30,
+        "gapOver50": 0,
+        "unroundedInputMs": 400
+      },
+      {
+        "name": "move",
+        "first": 29,
+        "changes": 14,
+        "median": 22,
+        "maximum": 32,
+        "gapOver50": 0,
+        "unroundedInputMs": 300
+      },
+      {
+        "name": "back",
+        "first": 33,
+        "changes": 13,
+        "median": 25,
+        "maximum": 36,
+        "gapOver50": 0,
+        "unroundedInputMs": 300
+      }
+    ],
+    "reference": [
+      {
+        "name": "in",
+        "first": 34,
+        "changes": 53,
+        "median": 17,
+        "maximum": 45,
+        "gapOver50": 0,
+        "unroundedInputMs": 1000
+      },
+      {
+        "name": "out",
+        "first": 29,
+        "changes": 52,
+        "median": 17,
+        "maximum": 47,
+        "gapOver50": 0,
+        "unroundedInputMs": 1000
+      },
+      {
+        "name": "in",
+        "first": 109,
+        "changes": 18,
+        "median": 14,
+        "maximum": 30,
+        "gapOver50": 0,
+        "unroundedInputMs": 400
+      },
+      {
+        "name": "out",
+        "first": 31,
+        "changes": 20,
+        "median": 14,
+        "maximum": 38,
+        "gapOver50": 0,
+        "unroundedInputMs": 400
+      },
+      {
+        "name": "move",
+        "first": 28,
+        "changes": 14,
+        "median": 22,
+        "maximum": 34,
+        "gapOver50": 0,
+        "unroundedInputMs": 300
+      },
+      {
+        "name": "back",
+        "first": 32,
+        "changes": 15,
+        "median": 16,
+        "maximum": 36,
+        "gapOver50": 0,
+        "unroundedInputMs": 300
+      }
+    ]
+  },
+  "webkit": {
+    "groupingOff": [
+      [
+        {
+          "type": "pan",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            29,
+            34,
+            16.69
+          ],
+          "fps": 59.9,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 1,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            40,
+            284,
+            1304.83
+          ]
+        },
+        {
+          "type": "zoom",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            168,
+            170,
+            38.17
+          ],
+          "fps": 26.2,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 6,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            266.05,
+            268.56,
+            788.26
+          ]
+        }
+      ],
+      [
+        {
+          "type": "pan",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            19,
+            29,
+            16.72
+          ],
+          "fps": 59.8,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 0,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            40,
+            284,
+            1304.83
+          ]
+        },
+        {
+          "type": "zoom",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            161,
+            163,
+            37.08
+          ],
+          "fps": 26.97,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 6,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            266.05,
+            268.56,
+            788.26
+          ]
+        }
+      ],
+      [
+        {
+          "type": "pan",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            20,
+            38,
+            16.75
+          ],
+          "fps": 59.7,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 1,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            40,
+            284,
+            1304.83
+          ]
+        },
+        {
+          "type": "zoom",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            228,
+            233,
+            48.69
+          ],
+          "fps": 20.54,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 8,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            266.05,
+            268.56,
+            788.26
+          ]
+        }
+      ]
+    ],
+    "groupingOn": [
+      [
+        {
+          "type": "pan",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            28,
+            29,
+            16.72
+          ],
+          "fps": 59.8,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 0,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            40,
+            284,
+            1304.83
+          ]
+        },
+        {
+          "type": "zoom",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            25,
+            27,
+            16.69
+          ],
+          "fps": 59.9,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 0,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            266.05,
+            268.56,
+            788.26
+          ]
+        }
+      ],
+      [
+        {
+          "type": "pan",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            19,
+            29,
+            16.75
+          ],
+          "fps": 59.7,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 0,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            40,
+            284,
+            1304.83
+          ]
+        },
+        {
+          "type": "zoom",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            27,
+            29,
+            16.72
+          ],
+          "fps": 59.8,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 0,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            266.05,
+            268.56,
+            788.26
+          ]
+        }
+      ],
+      [
+        {
+          "type": "pan",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            20,
+            35,
+            16.72
+          ],
+          "fps": 59.8,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 1,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            40,
+            284,
+            1304.83
+          ]
+        },
+        {
+          "type": "zoom",
+          "cycles": 36,
+          "events": 36,
+          "times": [
+            17,
+            31,
+            51,
+            17.19
+          ],
+          "fps": 58.16,
+          "skipped": 0,
+          "errors": 0,
+          "over33": 1,
+          "before": [
+            40,
+            68,
+            1304.83
+          ],
+          "after": [
+            40,
+            68,
+            1304.83
+          ],
+          "half": [
+            266.05,
+            268.56,
+            788.26
+          ]
+        }
+      ]
+    ]
+  },
+  "find": {
+    "before": [
+      {
+        "n": 2500,
+        "times": {
+          "search": 566.9,
+          "name": 615.4,
+          "replace": 636.9
+        },
+        "paths": true,
+        "names": 2500,
+        "found": 2500,
+        "byId": [],
+        "changes": 2500
+      },
+      {
+        "n": 10000,
+        "times": {
+          "search": 7843.9,
+          "name": 7050.3
+        },
+        "paths": true,
+        "names": 10000,
+        "found": 10000,
+        "byId": []
+      }
+    ],
+    "after": [
+      {
+        "n": 2500,
+        "times": {
+          "search": 4.2,
+          "name": 3.7,
+          "replace": 7.3
+        },
+        "paths": true,
+        "names": 2500,
+        "found": 2500,
+        "byId": [
+          "t2499"
+        ],
+        "changes": 2500
+      },
+      {
+        "n": 10000,
+        "times": {
+          "search": 15.4,
+          "name": 15.3
+        },
+        "paths": true,
+        "names": 10000,
+        "found": 10000,
+        "byId": [
+          "t9999"
+        ]
+      },
+      {
+        "n": 20000,
+        "times": {
+          "search": 30.3,
+          "name": 32
+        },
+        "paths": true,
+        "names": 20000,
+        "found": 20000,
+        "byId": [
+          "t19999"
+        ]
+      }
+    ],
+    "repeat": [
+      {
+        "n": 2500,
+        "times": {
+          "search": 4.4,
+          "name": 3.8,
+          "replace": 7.8
+        },
+        "paths": true,
+        "names": 2500,
+        "found": 2500,
+        "byId": [
+          "t2499"
+        ],
+        "changes": 2500
+      },
+      {
+        "n": 10000,
+        "times": {
+          "search": 14.6,
+          "name": 16.2
+        },
+        "paths": true,
+        "names": 10000,
+        "found": 10000,
+        "byId": [
+          "t9999"
+        ]
+      },
+      {
+        "n": 20000,
+        "times": {
+          "search": 31.5,
+          "name": 32.4
+        },
+        "paths": true,
+        "names": 20000,
+        "found": 20000,
+        "byId": [
+          "t19999"
+        ]
+      }
+    ]
+  },
+  "layers": {
+    "before": {
+      "n": 20000,
+      "label": "before",
+      "parents": [
+        [
+          "dz-left-b",
+          "auto",
+          732,
+          732
+        ]
+      ],
+      "before": {
+        "total": 2,
+        "h": 57,
+        "first": "Page",
+        "last": "Stress 20000"
+      },
+      "open": {
+        "total": 20002,
+        "h": 580057,
+        "first": "Page",
+        "last": "Tile 19999"
+      },
+      "ms": 3456,
+      "scroll": 1614.5,
+      "end": {
+        "total": 20002,
+        "h": 580057,
+        "first": "Page",
+        "last": "Tile 19999"
+      },
+      "scrollTop": 579337
+    },
+    "window1": {
+      "n": 20000,
+      "label": "window1",
+      "parents": [
+        [
+          "dz-left-b",
+          "auto",
+          732,
+          732
+        ]
+      ],
+      "before": {
+        "total": 2,
+        "h": 57,
+        "first": "Page",
+        "last": "Stress 20000"
+      },
+      "open": {
+        "total": 38,
+        "h": 580057,
+        "first": "Page",
+        "last": "Tile 35"
+      },
+      "ms": 28,
+      "scroll": 60.90000003576279,
+      "end": {
+        "total": 37,
+        "h": 580057,
+        "first": "Tile 19963",
+        "last": "Tile 19999"
+      },
+      "scrollTop": 579337
+    },
+    "window2": {
+      "n": 20000,
+      "label": "window2",
+      "parents": [
+        [
+          "dz-left-b",
+          "auto",
+          732,
+          732
+        ]
+      ],
+      "before": {
+        "total": 2,
+        "h": 57,
+        "first": "Page",
+        "last": "Stress 20000"
+      },
+      "open": {
+        "total": 38,
+        "h": 580057,
+        "first": "Page",
+        "last": "Tile 35"
+      },
+      "ms": 27.400000035762787,
+      "scroll": 64.30000001192093,
+      "end": {
+        "total": 37,
+        "h": 580057,
+        "first": "Tile 19963",
+        "last": "Tile 19999"
+      },
+      "scrollTop": 579337
+    }
+  },
+  "macSynthetic": [
+    {
+      "id": "vector10000",
+      "zoomDifference": 69.61912535129521,
+      "returnDifference": 0,
+      "ok": true,
+      "paper": true,
+      "drift": 0,
+      "hidden": true,
+      "clock": "manual test tick",
+      "viewport": [
+        1512,
+        909
+      ],
+      "start": [
+        40,
+        67.93,
+        422
+      ],
+      "end": [
+        40,
+        67.93,
+        422
+      ],
+      "steps": [
+        {
+          "kind": "in",
+          "actual": [
+            -8.52,
+            11.99,
+            505.23
+          ],
+          "calls": 1,
+          "error": 0.12,
+          "ghost": 0
+        },
+        {
+          "kind": "out",
+          "actual": [
+            40,
+            67.93,
+            422
+          ],
+          "calls": 1,
+          "error": 0,
+          "ghost": 0
+        },
+        {
+          "kind": "in-fast",
+          "actual": [
+            -46.07,
+            -31.31,
+            569.64
+          ],
+          "calls": 1,
+          "error": 0.22,
+          "ghost": 0
+        },
+        {
+          "kind": "out-fast",
+          "actual": [
+            40,
+            67.93,
+            422
+          ],
+          "calls": 1,
+          "error": 0,
+          "ghost": 0
+        },
+        {
+          "kind": "pan",
+          "actual": [
+            40,
+            17.93,
+            422
+          ],
+          "calls": 1,
+          "error": 0,
+          "ghost": 0
+        },
+        {
+          "kind": "back",
+          "actual": [
+            40,
+            67.93,
+            422
+          ],
+          "calls": 1,
+          "error": 0,
+          "ghost": 0
+        }
+      ]
+    },
+    {
+      "id": "mass20000-001",
+      "zoomDifference": 46.04134973729228,
+      "returnDifference": 0.00026538062072336264,
+      "ok": true,
+      "paper": true,
+      "drift": 0,
+      "hidden": true,
+      "clock": "manual test tick",
+      "viewport": [
+        1512,
+        909
+      ],
+      "start": [
+        40,
+        68,
+        582.07
+      ],
+      "end": [
+        40,
+        68,
+        582.07
+      ],
+      "steps": [
+        {
+          "kind": "in",
+          "actual": [
+            -8.52,
+            12.07,
+            696.86
+          ],
+          "calls": 1,
+          "error": 0.12,
+          "ghost": 0
+        },
+        {
+          "kind": "out",
+          "actual": [
+            40,
+            68,
+            582.07
+          ],
+          "calls": 1,
+          "error": 0,
+          "ghost": 0
+        },
+        {
+          "kind": "in-fast",
+          "actual": [
+            -46.07,
+            -31.22,
+            785.71
+          ],
+          "calls": 1,
+          "error": 0.21,
+          "ghost": 0
+        },
+        {
+          "kind": "out-fast",
+          "actual": [
+            40,
+            68,
+            582.07
+          ],
+          "calls": 1,
+          "error": 0,
+          "ghost": 0
+        },
+        {
+          "kind": "pan",
+          "actual": [
+            40,
+            18,
+            582.07
+          ],
+          "calls": 1,
+          "error": 0,
+          "ghost": 0
+        },
+        {
+          "kind": "back",
+          "actual": [
+            40,
+            68,
+            582.07
+          ],
+          "calls": 1,
+          "error": 0,
+          "ghost": 0
+        }
+      ]
+    }
+  ]
+}

@@ -106,6 +106,19 @@ export function useAutosave({
     // The refs hold what changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // A native close can arrive before the idle autosave. The window waits
+  // for every open design tab. Don't drop edits when a write fails.
+  useEffect(() => {
+    if (!navigator.userAgent.includes('FilMac/')) return;
+    const flushAll = (event) => {
+      if (!dirtyRef.current && !running.current) return;
+      event.detail.saves.push(
+        flush({ force: true, manual: !!event.detail.manual }),
+      );
+    };
+    window.addEventListener('fil:save-designs', flushAll);
+    return () => window.removeEventListener('fil:save-designs', flushAll);
+  }, [flush]);
   // A change: saved when it's due.
   useEffect(() => {
     if (!dirty || running.current) return;

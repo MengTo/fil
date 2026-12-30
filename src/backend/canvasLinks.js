@@ -11,6 +11,12 @@ export const isId = (s) => UUID.test(s || '');
 export const SCREENS = ['node', 'video', 'doc', 'view', 'edit', 'design'];
 const FILED = ['view', 'edit'];
 
+// The saved listing can be one version behind a just-committed canvas row.
+// A file screen fixes its starting asset on mount. Open it from the fresh
+// listing so that an old version is never mistaken for the editable one.
+export const canShowKeptCanvas = (route) =>
+  !route.open || route.open.screen === 'node';
+
 /** The canvas a hash links to: { id, invalid }, and for its big chat
     (#canvas/<id>/chat, or /chat/<chat> for one chat) `chat`, the chat's id
     or '' for the latest; for a screen over it (#canvas/<id>/video/<node>)

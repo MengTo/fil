@@ -562,3 +562,16 @@ p.lv-setx-note .i {
   background: var(--surface-2);
   user-select: all;
 }
+.lv-other-tools > summary {
+  font-size: 13px;
+  color: var(--fg-2);
+  cursor: pointer;
+}
+.lv-other-tools > p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--fg-3);
+}
+.lv-other-tools > .lv-setx-group {
+  margin-top: 20px;
+}

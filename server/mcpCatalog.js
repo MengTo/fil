@@ -1271,6 +1271,38 @@ export const TOOL_SPECS = [
     annotations: READ,
   },
   {
+    name: 'mesh_gradient',
+    title: 'Create editable mesh gradient',
+    description:
+      'Build data-fil-shader for a Fil HTML layer. Colours are row-major hex, coordinates optional normalized x y pairs. Optional handles in groups of four numbers, zero-based point, side (left 0, right 1, top 2, bottom 3), relative dx and dy. Returns markup attributes only.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        columns: { type: 'integer', minimum: 2, maximum: 64 },
+        rows: { type: 'integer', minimum: 2, maximum: 64 },
+        colors: {
+          type: 'array',
+          maxItems: 4096,
+          items: { type: 'string', pattern: '^#[0-9a-fA-F]{6}$' },
+        },
+        handles: {
+          type: 'array',
+          minItems: 4,
+          maxItems: 65536,
+          items: { type: 'number' },
+        },
+        points: {
+          type: 'array',
+          maxItems: 8192,
+          items: { type: 'number', minimum: 0, maximum: 1 },
+        },
+      },
+      required: ['columns', 'rows', 'colors'],
+      additionalProperties: false,
+    },
+    annotations: READ,
+  },
+  {
     name: 'list_canvases',
     title: 'Find canvases',
     description:

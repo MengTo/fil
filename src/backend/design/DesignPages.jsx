@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { FigImport } from './FigImport.jsx';
 import { Icon, useUI } from '../ui.jsx';
 
 /* The Pages section at the top of the Design tab's left panel, as in
@@ -240,6 +241,17 @@ export default function DesignPages({
 }) {
   const { openMenu } = useUI();
   const [shut, setShut] = useState(readShut);
+  const pageList = useRef(null);
+  useEffect(() => {
+    const list = pageList.current;
+    const selected = list?.querySelector('[aria-selected="true"]');
+    if (!selected || !list.clientHeight) return;
+    const item = selected.getBoundingClientRect();
+    const box = list.getBoundingClientRect();
+    if (item.top < box.top) list.scrollTop += item.top - box.top;
+    else if (item.bottom > box.bottom)
+      list.scrollTop += item.bottom - box.bottom;
+  }, [current, shut, pages.length]);
   // Describing a page for a model to make, and whether it's being started.
   const [describing, setDescribing] = useState(false);
   const [text, setText] = useState('');
@@ -251,6 +263,11 @@ export default function DesignPages({
   const [step, setStep] = useState(null);
   const linkField = useRef(null);
   const fileInput = useRef(null);
+  const figInput = useRef(null);
+  const [figFile, setFigFile] = useState(null);
+  useEffect(() => {
+    setFigFile(null);
+  }, [current]);
   useEffect(() => {
     if (linking) linkField.current?.focus();
   }, [linking]);
@@ -397,6 +414,22 @@ export default function DesignPages({
                 icon: 'file',
                 sub: 'Free · a page from your computer',
               },
+              ...(onImport.figfile
+                ? [
+                    {
+                      label:
+                        window.filMacLanguage === 'de'
+                          ? 'Aus einer Figma-Datei…'
+                          : 'From a Figma file…',
+                      v: 'import:figfile',
+                      icon: 'file',
+                      sub:
+                        window.filMacLanguage === 'de'
+                          ? 'Seite aus einer lokalen .fig-Datei wählen'
+                          : 'Choose a page from a local .fig file',
+                    },
+                  ]
+                : []),
               {
                 label: 'From Figma',
                 v: 'import:figma',
@@ -412,6 +445,7 @@ export default function DesignPages({
           setDescribing(false);
           return setLinking(true);
         }
+        if (v === 'import:figfile') return figInput.current?.click();
         if (v === 'import:file') return fileInput.current?.click();
         if (v === 'import:figma') return onImport.figma?.();
         if (v !== 'ai') return onNew(v);
@@ -459,7 +493,12 @@ export default function DesignPages({
         )}
       </div>
       {!shut && (
-        <div className="dz-pages-l" role="listbox" aria-label="Pages">
+        <div
+          ref={pageList}
+          className="dz-pages-l"
+          role="listbox"
+          aria-label="Pages"
+        >
           {pages.map((p) => {
             const on = p.key === current;
             const wait = !p.ready;
@@ -629,6 +668,32 @@ export default function DesignPages({
             </button>
           </div>
         </form>
+      )}
+      {onImport?.figfile && (
+        <input
+          type="file"
+          ref={figInput}
+          hidden
+          accept=".fig"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) {
+              setShut(false);
+              setLinking(false);
+              setDescribing(false);
+              setFigFile(file);
+            }
+          }}
+        />
+      )}
+      {figFile && onImport?.figfile && !shut && (
+        <FigImport
+          key={current + '-' + figFile.name}
+          file={figFile}
+          close={() => setFigFile(null)}
+          add={onImport.figfile}
+        />
       )}
       {!shut && linking && (
         <form

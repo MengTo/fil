@@ -1,0 +1,17 @@
+(version 1)
+; Only the editor process receives this profile. Native user file dialogs
+; and authorized subscription clients are independent processes.
+(allow default)
+(deny file-read-data (subpath (param "PRIVATE")))
+(allow file-read-data
+ (literal (param "PRIVATE"))
+ (subpath (param "RUNTIME"))
+ (subpath (param "CACHE"))
+ (subpath (param "DATA")))
+(deny file-write*)
+(allow file-write* (subpath (param "DATA")) (literal "/dev/null"))
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*"))
+(allow network-outbound (remote tcp "*:443"))
+(deny process-fork)
+(allow network-outbound (literal "/private/var/run/mDNSResponder"))

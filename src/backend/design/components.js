@@ -491,7 +491,7 @@ export function outdated(root, mains) {
     its root's own attributes kept (id, its breakpoint class, its inline
     style when marked). `doc` makes elements. Returns {html, lost}: lost
     lists overridden parts the main no longer has. */
-export function syncedMarkup(doc, instance, main) {
+export function syncedMarkup(doc, instance, main, by = null, used = null) {
   const box = doc.createElement('div');
   // As the variant it shows (the main itself when that's gone).
   box.innerHTML = instanceMarkup(main, variantOf(instance, main)).trim();
@@ -532,6 +532,41 @@ export function syncedMarkup(doc, instance, main) {
   const own = [...instance.classList].filter((c) => /^fd-[a-z0-9]+$/.test(c));
   if (own.length)
     next.setAttribute('class', [...next.classList, ...own].join(' '));
+  // The replacement of a parent detaches its old descendants. Reconcile
+  // imported children here while their original overrides are still available.
+  if (instance.hasAttribute('data-pen-ref')) {
+    for (const name of ['data-pen-ref', 'data-pen-id', 'data-pen-scope'])
+      if (instance.hasAttribute(name))
+        next.setAttribute(name, instance.getAttribute(name));
+    const childrenOf = (root) =>
+      [...root.querySelectorAll('[data-pen-ref][data-fil-component]')].filter(
+        (e) => e.parentElement.closest('[data-fil-component]') === root,
+      );
+    const before = childrenOf(instance);
+    for (const target of childrenOf(next)) {
+      const index = before.findIndex(
+        (e) =>
+          e.getAttribute('data-pen-id') ===
+            target.getAttribute('data-pen-id') &&
+          e.getAttribute(COMPONENT) === target.getAttribute(COMPONENT),
+      );
+      if (index < 0) continue;
+      const [old] = before.splice(index, 1);
+      const child = by?.get(old.getAttribute(COMPONENT));
+      if (!child || mainHash(child) === old.getAttribute(CHASH)) {
+        target.replaceWith(old.cloneNode(true));
+        continue;
+      }
+      const result = syncedMarkup(doc, old, child, by, used);
+      const slot = doc.createElement('div');
+      slot.innerHTML = result.html;
+      if (slot.firstElementChild) {
+        target.replaceWith(slot.firstElementChild);
+        used?.add(child);
+        lost.push(...result.lost);
+      }
+    }
+  }
   for (const e of [next, ...next.querySelectorAll('*')]) e.removeAttribute(ID);
   return { html: next.outerHTML, lost };
 }
@@ -684,7 +719,9 @@ function sameTree(a, b) {
     layer of its main, doesn't: as overrideKind and carry name them. */
 function changedKinds(p, m, root) {
   const kinds = [];
-  const differs = (n) => ws(p.getAttribute(n)) !== ws(m.getAttribute(n));
+  const differs = (n) =>
+    !/^data-pen-(id|ref|main|scope)$/.test(n) &&
+    ws(p.getAttribute(n)) !== ws(m.getAttribute(n));
   if (['src', 'srcset', 'alt', 'href'].some(differs)) kinds.push('src');
   const style = (e) => declsOfStyle(e.getAttribute('style') || '');
   const sp = style(p),
@@ -728,6 +765,12 @@ export function markOwnChanges(doc, inst, main) {
     marked = true;
   };
   const walk = (p, m) => {
+    if (
+      p !== inst &&
+      p.hasAttribute('data-pen-ref') &&
+      p.hasAttribute(COMPONENT)
+    )
+      return;
     const kinds = changedKinds(p, m, p === inst);
     // A drawing is one picture: any change in it is its own drawing.
     const own =
@@ -1027,7 +1070,7 @@ export function syncPage(text, sysText, node, feeding = null) {
     const m = by.get(i.key);
     if (!m || !i.el.isConnected || mainHash(m) === i.hash) continue;
     const box = doc.createElement('template');
-    box.innerHTML = syncedMarkup(doc, i.el, m).html;
+    box.innerHTML = syncedMarkup(doc, i.el, m, by, used).html;
     const next = box.content.firstElementChild;
     if (!next) continue;
     i.el.replaceWith(next);

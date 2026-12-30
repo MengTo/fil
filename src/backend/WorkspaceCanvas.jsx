@@ -390,7 +390,7 @@ import { readItems, mergeItems } from './canvasItems.js';
 import { allRows } from './allRows.js';
 import { libraryName } from './design/libraries.js';
 import { Hairline } from './Hairline.jsx';
-import { svgMarkup, isSvg, showUrl } from './svg.js';
+import { svgMarkup, isSvg, showUrl, readSvg, svgDataUrl } from './svg.js';
 import { audioMime, audioLength, AUDIO_ACCEPT } from './audioFiles.js';
 import { linkOf, fileFromLink } from './links.js';
 import { lottieFileOf, lottiePaste } from './lottieFile.js';
@@ -1300,6 +1300,7 @@ function Board({
   uploadDrive,
   // What ⌘K can do here (Workspace's CommandMenu), filled in below.
   commands,
+  colorHistory,
 }) {
   const { toast, openMenu, openPanel, ask } = useUI();
   // The node whose Version history the right panel shows (NodeHistory.jsx),
@@ -2147,6 +2148,22 @@ function Board({
   const sheetOfId = (id) =>
     pageOfItem(id, contentOf(id), pageRef.current.sheets, contentOf);
   const byId = useMemo(() => new Map(nodes.map((n) => [n.id, n])), [nodes]);
+  // The sidebar only needs to refresh when the active target changes.
+  const chatTarget = full || !editable || !active
+    ? null
+    : sels.length === 1
+      ? byId.get(sels[0])
+      : !sels.length && byId.size === 1
+        ? byId.values().next().value
+        : null;
+  const chatNode = chatTarget?.id;
+  const chatAsset = chatTarget?.c?.assetId;
+  useEffect(() => {
+    const chat = window.webkit?.messageHandlers?.filChat;
+    if (!active || !chat) return;
+    const timer = setTimeout(() => chat.postMessage({ action: 'target' }), 100);
+    return () => clearTimeout(timer);
+  }, [active, chatNode, chatAsset]);
   // The canvas's Markdown documents, a teleprompter's scripts
   // (video/Prompter.jsx): not calculators, pasted pages or JSON formats.
   useEffect(() => {
@@ -5223,11 +5240,74 @@ function Board({
     setDocEditing({ id });
     return id;
   }
+  // The same versioned page and component nodes as a native Fil design.
+  // Place the connected set only after every page has been prepared.
+  async function importPenSite({name,system,inputs},at){
+    if(!guard()||!createCode)throw Error('A writable canvas is required.');
+    if(system&&new Blob([system]).size>400*1024)throw Error('The design system exceeds 400 KB.');
+    if(inputs.some(f=>new Blob([f.text]).size>8*1024*1024))throw Error('A Pen page exceeds 8 MB. No pages were placed.');
+    const files=[...(system?[{kind:'system',name,text:system}]:[]),...inputs.map(f=>({...f,kind:'page'}))];
+    if(!files.length)return;
+    const made=[];
+    for(const f of files){
+       const out=await createCode({kind:f.kind,reason:'import',name:f.name,text:f.text,note:'Imported from Pen'});
+       if(!out?.job?.id||!out.asset?.id)throw Error('Not all Pen files could be saved. No partial layout was placed.');
+       keepText(out.asset.id,f.text);
+       made.push({...f,out});
+    }
+    if(!guard())throw Error('The canvas changed. Open the destination before importing.');
+    const [cx,cy]=at||center();
+    const [x,y]=freeSpot(cx-210,cy-170,Math.min(5,Math.max(1,inputs.length))*600+(system?550:0),Math.max(1,Math.ceil(inputs.length/5))*700);
+    let systemId,first;
+    record(()=>{
+      for(const [i,f] of made.entries()){
+        const sys=f.kind==='system', j=i-(system?1:0);
+        const pos=sys?[x,y]:[x+(system?550:0)+(j%5)*600,y+Math.floor(j/5)*700];
+        const node=placeNode('code',pos,[],{format:sys?'system':system?'site':'website',name:f.name,prompt:f.name,jobs:[f.out.job.id],jobId:f.out.job.id,w:420},{quiet:true});
+        if(!node)throw Error('Could not place the Pen page.');
+        if(sys){
+          systemId=node.id;
+          freshSystems.current.set(systemId,{asset:f.out.asset,text:f.text});
+        }else{
+          if(!first)first=node;
+          if(systemId)save(uid(),{type:'edge',from:systemId,to:node.id},{create:true});
+        }
+      }
+    });
+    if(first){
+      select([first.id]);
+      centerOn({x:first.content.x,y:first.content.y,w:420,h:EST_H.code});
+    }
+  }
   /** Files dropped or picked: documents become text references, media is
       uploaded, and a design system's file (an exported zip, design tokens
       as JSON, CSS variables) becomes a design system node. */
   async function addFiles(files, at, { shown = false, more = null } = {}) {
     if (!guard()) return;
+    if (files.some((f) => /\.pen$/i.test(f.name))) {
+      const { penFiles } = await import('./penImport.js');
+      const used = new Set(), expanded = [];
+      for (const file of files) {
+        if (!/\.pen$/i.test(file.name)) continue;
+        try {
+          expanded.push(
+            ...(await penFiles(file, toast, {
+              files,
+              used,
+              pictures: importPictures,
+              create: (spec) => importPenSite(spec, at),
+            })),
+          );
+        } catch (error) {
+          toast(error.message, { bad: true });
+        }
+      }
+      for(const file of files)
+        if (!/\.(?:pen|glsl)$/i.test(file.name) && !used.has(file))
+          expanded.push(file);
+      if (!expanded.length) return;
+      files = expanded;
+    }
     // A photo storage won't keep as it is (an iPhone's HEIC or ProRAW DNG)
     // is drawn again first, so it arrives as the picture it will be
     // (photoFile.js), on the server when this browser can't draw it (a
@@ -20346,6 +20426,52 @@ function Board({
   // ⌘K's commands for this canvas. Gone with the canvas.
   if (commands)
     commands.current = {
+      chatAnchor(pinned) {
+        // A sibling removes the implicit single-node target. Keep its identity
+        // while writing, but always check the user's actual selection.
+        const open = fullRef.current?.node || '';
+        const ids = open ? [open] : sels;
+        const node = open || (ids.length ? chatNode : pinned?.node ?? chatNode);
+        const c = node && contentOf(node);
+        return { node: node || '', asset: c?.assetId || '', page: pageRef.current.sheet.id || '', open, ids };
+      },
+      colorTarget() {
+        return !fullRef.current && chatAsset ? chatNode : null;
+      },
+      async markImage() {
+        if (full || !editable || !guard()) return {};
+        const node = chatTarget;
+        const hash = location.hash;
+        let file = node?.c?.assetId && (await assetOf(node.c.assetId));
+        if (file?.url && isSvgAsset(file) && !file.url.startsWith('data:')) {
+          const svg = await readSvg(file.url);
+          if (!svg) return {};
+          file = { ...file, url: svgDataUrl(svg) };
+        }
+        if (
+          !file?.url ||
+          file.kind !== 'image' ||
+          location.hash !== hash ||
+          fullRef.current ||
+          contentOf(node.id)?.assetId !== file.id
+        ) return {};
+        openEditor(node.id, file, 'inpaint');
+        return { id: file.id };
+      },
+      async saveCanvasColor(asset, page, text) {
+        if (!guard() || !saveDesign || contentOf(page)?.assetId !== asset.id)
+          throw Error('Reopen the SVG.');
+        const { out, cur } = await saveOnNode({
+          asset,
+          page,
+          node: page,
+          text,
+          guard: true,
+          note: 'Subscription · color edit',
+        });
+        if (!out?.asset || cur?.id !== page) throw Error('Version changed.');
+        return out.asset.id;
+      },
       // Video edits', and the open video editor's, read when ⌘K opens.
       extra: () => [
         ...(designCommands.current?.list || []),
@@ -22843,7 +22969,7 @@ function Board({
                         >
                           <Icon name="upload" />
                           <span>
-                            <b>Upload files</b>
+                            <b>Upload files · .pen</b>
                             <small>
                               Images, video, GLB · PDF and text, up to{' '}
                               {sizeOf(FILE_MAX)} each
@@ -23656,6 +23782,9 @@ function Board({
                     // the view afresh on it.
                     key={full.designing ? 'design:' + full.asset.id : 'view'}
                     asset={full.asset}
+                    colorHistory={colorHistory}
+                    colorNode={full.node}
+                    colorCanvas={canvas.id}
                     items={full.items || canvasFiles}
                     groupOf={full.items ? undefined : (a) => fileNode.get(a.id)}
                     // A page's link to another page of its site opens it.
@@ -25579,15 +25708,20 @@ function Board({
             }}
           />
           <input
+            data-fil-upload="canvas"
             ref={fileInput}
             type="file"
             multiple
             hidden
-            accept={`image/png,image/jpeg,image/webp,image/gif,image/svg+xml,video/mp4,video/webm,${AUDIO_ACCEPT},.glb,.lottie,.riv,.pdf,.txt,.md,.markdown,.csv,.tsv,.json,.html,.htm,.xml,.yaml,.yml`}
+            accept={`image/png,image/jpeg,image/webp,image/gif,image/svg+xml,video/mp4,video/webm,${AUDIO_ACCEPT},.glb,.lottie,.riv,.pen,.pdf,.txt,.md,.markdown,.csv,.tsv,.json,.html,.htm,.xml,.yaml,.yml`}
             onChange={(e) => {
               const files = [...e.target.files];
               e.target.value = '';
-              if (files.length) addFiles(files, fileAt.current);
+              if (files.length) {
+                const addition = addFiles(files, fileAt.current);
+                if (e.nativeEvent.detail?.filOpen)
+                  e.nativeEvent.detail.ready = addition;
+              }
             }}
           />
           <input

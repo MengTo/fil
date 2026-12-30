@@ -186,3 +186,24 @@ test('in a design system only its components count', () => {
     ['e'],
   );
 });
+
+test('sibling paths count hidden siblings and exact #IDs stay read-only', () => {
+  const b = body('<main><script></script><div><span data-fil-id="abc" data-pen-id="cell314">Hi</span><p data-fil-id="def" data-pen-id="cell3140">Hej</p></div></main>');
+  for (const q of ['#cell314', '#ABC']) {
+    const s = searchOf(q);
+    const hits = findOnPage(b, s);
+    assert.deepEqual(hits.map(h => [h.path,h.id,h.kind]), [['0.1.0','abc','name']]);
+    assert.equal(replaceable(hits), 0);
+    assert.deepEqual(replaceAllOps(b, s, 'other').ops, []);
+  }
+  assert.equal(findOnPage(b, searchOf('#ABC',{matchCase:true})).length, 0);
+});
+test('large flat search and replacement keep document order across main components', () => {
+  const b=body('<aside></aside><div data-fil-main="card"><span data-fil-label></span><article>'+
+    Array.from({length:500},(_,i)=>'<p data-fil-id="p'+i+'">same</p>').join('')+'</article></div>');
+  const s=searchOf('same'), hits=findOnPage(b,s,{mains:true});
+  assert.equal(hits.length,500);
+  assert.equal(hits[499].path,'1.1.499');
+  const r=replaceAllOps(b,s,'new',{mains:true});
+  assert.equal(r.count,500);assert.equal(r.ops[499].id,'p499');
+});

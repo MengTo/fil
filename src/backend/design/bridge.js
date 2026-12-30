@@ -1,4 +1,5 @@
 import { designOps } from './ops.js';
+import { paperLayers } from './paperLayers.js';
 import { describePage } from './pageDescribe.js';
 import { pageLayers } from './pageLayers.js';
 
@@ -17,14 +18,14 @@ import { pageLayers } from './pageLayers.js';
 
 /** The bridge's source, for a <script> first in the page's head. */
 export function bridgeScript(cfg) {
-  return `(${bridge.toString()})(${JSON.stringify(cfg)}, ${designOps.toString()}, ${describePage.toString()}, ${pageLayers.toString()});`.replace(
+  return `(${bridge.toString()})(${JSON.stringify(cfg)}, ${designOps.toString()}, ${describePage.toString()}, ${pageLayers.toString()}, ${paperLayers.toString()});`.replace(
     /<\/(script)/gi,
     '<\\/$1',
   );
 }
 
 // Runs in the page's frame: nothing here may use anything outside it.
-function bridge(cfg, makeOps, describePage, pageLayers) {
+function bridge(cfg, makeOps, describePage, pageLayers, paperLayers) {
   const O = makeOps();
   const ID = O.ID;
   const doc = document;
@@ -1317,21 +1318,26 @@ function bridge(cfg, makeOps, describePage, pageLayers) {
     return out;
   }
   // The rectangles to snap to: the parent's, and its other children's.
-  function context(id) {
+  function context(id, snap = true) {
     const e = byId(id);
     if (!e) return null;
     const par = known(e.parentElement);
-    const sibs = par
-      ? [...par.children].filter(
-          (k) => k !== e && k.getAttribute(ID) && shown(k),
-        )
-      : [];
+    const sibs = [];
+    // Stop reading layout when the snapping limit is reached. Keyboard
+    // nudges need just the selected element, never any snap candidates.
+    if (snap && par) {
+      for (let k = par.firstElementChild; k && sibs.length < 60; k = k.nextElementSibling) {
+        if (k === e || !k.getAttribute(ID)) continue;
+        const r = rectOf(k);
+        if (r[2] > 0 || r[3] > 0) sibs.push(r);
+      }
+    }
     const cs = getComputedStyle(e);
     const off = e.offsetParent;
     return {
       rect: rectOf(e),
       parent: par ? rectOf(par) : null,
-      sibs: sibs.slice(0, 60).map(rectOf),
+      sibs,
       pos: cs.position,
       left: cs.left,
       top: cs.top,
@@ -1906,7 +1912,7 @@ function bridge(cfg, makeOps, describePage, pageLayers) {
       reply({ out: computed(m.id, m.props || [], m.bound) });
     else if (m.type === 'colours') reply({ colours: coloursOf(m.ids || []) });
     else if (m.type === 'matching') reply({ ids: matching(m.id, m.by) });
-    else if (m.type === 'context') reply({ ctx: context(m.id) });
+    else if (m.type === 'context') reply({ ctx: context(m.id, m.snap) });
     else if (m.type === 'rectsOf') {
       const rects = {};
       for (const id of m.ids || []) {
@@ -2039,7 +2045,10 @@ function bridge(cfg, makeOps, describePage, pageLayers) {
       );
     }
   });
-  const ready = () => post({ type: 'ready' });
+  const ready = () => {
+    if (cfg.mode === 'html' && cfg.fit) paperLayers(doc);
+    post({ type: 'ready' });
+  };
   if (doc.readyState === 'loading')
     doc.addEventListener('DOMContentLoaded', ready);
   else ready();

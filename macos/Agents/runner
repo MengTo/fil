@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/bin:/bin"
+unset OPENAI_API_KEY CODEX_API_KEY OPENAI_BASE_URL GEMINI_API_KEY GOOGLE_API_KEY GOOGLE_APPLICATION_CREDENTIALS GOOGLE_GENAI_USE_VERTEXAI GOOGLE_CLOUD_PROJECT ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN
+case "$1" in
+ codex) codex login status 2>&1 | grep -q 'using ChatGPT' || codex login; codex login status 2>&1 | grep -q 'using ChatGPT' && exec codex --sandbox read-only ;;
+ claude) claude auth status --json | grep -q 'claude.ai' || claude auth login --claudeai; claude auth status --json | python3 -c 'import json,sys;a=json.load(sys.stdin);sys.exit(not(a.get("authMethod")=="claude.ai" and a.get("apiProvider")=="firstParty" and a.get("subscriptionType")=="max"))' && exec claude --strict-mcp-config --mcp-config '{"mcpServers":{"fil":{"type":"http","url":"http://127.0.0.1:4747/mcp"}}}' ;;
+ google) agy login --status || agy login; agy login --status && exec agy --mode plan --sandbox ;;
+esac

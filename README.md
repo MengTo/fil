@@ -14,6 +14,7 @@ You need [Node.js](https://nodejs.org) 22.12 or newer.
 git clone https://github.com/MengTo/fil.git
 cd fil
 npm install
+npm ci --prefix PenImport --ignore-scripts
 npm start
 ```
 
@@ -123,3 +124,9 @@ Fil's code is under the [GNU Affero General Public License v3.0](LICENSE). You c
 What you make with Fil is yours.
 
 The name Fil and the cube are not part of that licence. A fork needs its own: see [TRADEMARKS.md](TRADEMARKS.md). Fonts, 3D models and packages by others keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Optional design and Mac tools
+
+[Pen import, CLI and MCP](PenImport/README.md) · [Mac build, shortcuts and update policy](macos/README.md) · [Design changes and limits](docs/design/FEATURES.md) · [Reproducible performance checks](docs/design/README.md)
+
+Run `npm ci --prefix PenImport --ignore-scripts` before using the import and vector PDF endpoints or running the full test suite. For an Apple Silicon test build, follow the Mac instructions above.

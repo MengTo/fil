@@ -1227,7 +1227,13 @@ export function Modal({
   top,
   center,
 }) {
-  const [on, setOn] = useState(false);
+  // An occluded Mac window may never run the first animation frame.
+  // Mount the dialog in its interactive state so clicks cannot fall through.
+  const [on, setOn] = useState(
+    () =>
+      typeof document !== 'undefined' &&
+      (document.hidden || document.documentElement.dataset.filMac === '1'),
+  );
   const ref = useRef(null);
   // Callers pass inline handlers; keep the latest without re-running focus setup.
   const close = useRef(onClose);

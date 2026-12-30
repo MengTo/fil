@@ -1,3 +1,4 @@
+import ImageZoom from './ImageZoom.jsx';
 import { showUrl } from './svg.js';
 import {
   Fragment,
@@ -1214,7 +1215,8 @@ function PdfPage({ doc, n }) {
 function Img({ asset, full }) {
   const ref = useRef(null);
   const view = useViewUrl(asset, full);
-  const sharp = useSharp(asset, ref, !full);
+  const vector = isSvgAsset(asset) && asset.url;
+  const sharp = useSharp(asset, ref, !full && !vector);
   const local = previews.get(asset.id);
   // Until its first picture arrives, its tile pulses (see .tile in
   // workspace.css); one already cached counts at once.
@@ -1225,7 +1227,8 @@ function Img({ asset, full }) {
     setLoaded(true);
     drawn.current = ref.current.getAttribute('src');
   }, []);
-  const src = local || (full ? view : sharp) || asset.thumb || asset.url;
+  const src =
+    vector || local || (full ? view : sharp) || asset.thumb || asset.url;
   // A sharper version takes over without a blank frame between: a new
   // picture is drawn only once it's decoded, so the one drawn before stays
   // behind it, as its background, until then. (Not a cutout's: its
@@ -1703,6 +1706,7 @@ export function Media({
   // pointer (once the node is selected). (A calendar's, task list's or
   // post's tile saves on that node too: a pasted copy's own.)
   customNode,
+  zoomable = false,
   active = false,
 }) {
   if (!asset) return null;
@@ -1839,7 +1843,12 @@ export function Media({
         clip={clip}
       />
     );
-  return <Img asset={asset} full={full} />;
+  const image = <Img asset={asset} full={full} />;
+  return zoomable && asset.kind === 'image' ? (
+    <ImageZoom>{image}</ImageZoom>
+  ) : (
+    image
+  );
 }
 
 /** A video with its controls. A large video's full view plays its lighter
@@ -4056,6 +4065,7 @@ export function Lightbox({
                 asset={cur}
                 controls
                 interactive
+                zoomable
                 full
                 clip={clip}
                 inStep={feeds.length ? plain : undefined}

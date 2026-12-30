@@ -2961,6 +2961,40 @@ const RUN = {
     );
     return toolResult(lines.join('\n'), { models: data });
   },
+  async mesh_gradient(ctx, { columns, rows, colors, points, handles }) {
+    const count = columns * rows;
+    if (
+      ![columns, rows].every((n) => Number.isInteger(n) && n >= 2 && n <= 64) ||
+      !Array.isArray(colors) ||
+      colors.length !== count ||
+      !colors.every((c) => /^#[a-f0-9]{6}$/i.test(c)) ||
+      (points &&
+        (!Array.isArray(points) ||
+          points.length !== count * 2 ||
+          !points.every((n) => Number.isFinite(n) && n >= 0 && n <= 1)))
+    )
+      throw new ToolError(
+        'Provide one hex colour and one coordinate pair per point.',
+      );
+    const { formatShader, parseShader } =
+      await import('../src/backend/shaders.js');
+    const value = formatShader('mesh', {
+      grid: [columns, rows],
+      colors,
+      handles,
+      points:
+        points ||
+        colors.flatMap((_, i) => [
+          (i % columns) / (columns - 1),
+          Math.floor(i / columns) / (rows - 1),
+        ]),
+    });
+    if (handles !== undefined && !parseShader(value).own.handles)
+      throw new ToolError(
+        'Each mesh handle needs a valid point, side and relative x and y. Use one handle per side.',
+      );
+    return toolResult('data-fil-shader="' + value + '"', { value });
+  },
   async list_canvases(ctx, a) {
     const list = await workspacesOf(ctx);
     const ws = a.workspace_id

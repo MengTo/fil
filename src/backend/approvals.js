@@ -21,6 +21,7 @@
    and video agents' cards (their canvas chats), each through
    `startsUnasked`. */
 
+import { boundedCall } from './macBilling.js';
 import { money } from '../data/money.js';
 import { LOOP_RUN_MOST } from '../data/agentLoop.js';
 
@@ -276,4 +277,41 @@ export function askingWhy(a, why, left = 0) {
   if (why === 'budget')
     return `This task has ${money(Math.max(0, Math.floor(left)))} left`;
   return '';
+}
+
+// The Mac subscription sidebar performs one Fil operation per user message.
+// Keep this allowlist limited to reversible trash and tools whose server
+// rejects a price above the supplied maximum. No inferred or open budget.
+export function macAutomatic(name, args, canvas, prefs, trash) {
+  if (!canvas || args?.canvas_id !== canvas) return false;
+  if (name === 'remove_node') {
+    return (
+      trash === true &&
+      typeof args.node_id === 'string' &&
+      !!args.node_id.trim() &&
+      Object.keys(args).every((k) => ['canvas_id', 'node_id'].includes(k))
+    );
+  }
+  if (name === 'update_canvas_page') {
+    return (
+      trash === true &&
+      args.remove === true &&
+      typeof args.page === 'string' &&
+      !!args.page.trim() &&
+      Number.isSafeInteger(args.nodes_to_trash) &&
+      args.nodes_to_trash >= 0 &&
+      Object.keys(args).every((k) =>
+        ['canvas_id', 'page', 'remove', 'nodes_to_trash'].includes(k),
+      )
+    );
+  }
+  return (
+    prefs?.mode === 'api' &&
+    boundedCall(name, args) &&
+    prefs?.auto === true &&
+    CAPS.includes(prefs.cap) &&
+    TASK_BUDGETS.includes(prefs.task) &&
+    Number.isSafeInteger(args.max_cents) &&
+    decide({ mode: 'all', cap: prefs.cap }, args.max_cents, prefs.task).auto
+  );
 }

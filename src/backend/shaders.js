@@ -1,3 +1,4 @@
+import { drawGrid, meshControls } from './meshGrid.js';
 /* Animated backgrounds on a page's frames, drawn by a shader. Like motion
    (motion.js) a file keeps only an attribute on the layer, a preset and what's
    changed from it:
@@ -17,7 +18,7 @@
 
 // The noise and colour every preset can use.
 const COMMON = `precision highp float;
-uniform vec2 R;uniform float T,Z,G;uniform vec3 A,B,C,D;
+uniform vec2 M0,M1,M2,M3;uniform float Manual;uniform vec2 R;uniform float T,Z,G;uniform vec3 A,B,C,D;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
@@ -29,13 +30,63 @@ vec3 grain(vec3 c,vec2 p){return c+(h(p+fract(T)*7.)-.5)*G*.35;}
    default, how much grain, and the body of its fragment shader, `uv` being the
    layer's corner to corner with its shape kept. */
 export const SHADERS = {
+  'glass-planes': {
+    label: 'Glass planes',
+    colors: ['#070B0F', '#18304B', '#7791AB', '#DADEE2'],
+    speed: 1,
+    scale: 1,
+    grain: 0,
+    prelude: `float planeDistance(vec2 p) {
+  return max(abs(p.x)-0.43, (abs(p.y-0.43*p.x)-0.172)/1.0886);
+}
+vec3 room(vec2 p) {
+  float ceiling=exp(-3.0*length(p-vec2(0.35,0.52)));
+  return vec3(0.028,0.043,0.060)+vec3(0.042,0.061,0.086)*ceiling;
+}
+vec3 pane(vec3 under,vec2 p,float tint,float aa) {
+  float d=planeDistance(p);
+  float back=planeDistance(p-vec2(0.027,-0.034));
+  float face=1.0-smoothstep(-aa,aa,d);
+  float side=(1.0-smoothstep(-aa,aa,back))*(1.0-face);
+  vec3 color=mix(under,vec3(0.075,0.105,0.15),side);
+  float edge=1.0-smoothstep(0.001,0.014,abs(d));
+  float inside=clamp(-d/0.033,0.0,1.0);
+  float bevel=1.0-inside;
+  float travel=sin(T*0.13)*0.17;
+  float x=p.x+p.y*0.48+travel;
+  float reflection=exp(-pow(abs((x-0.08)/0.16),2.0));
+  float silk=exp(-pow(abs((x+0.28)/0.032),2.0));
+  float edgeLight=0.35+0.65*smoothstep(-0.28,0.24,p.y);
+  vec3 glass=room(p+vec2(0.25,0.14))*.75;
+  glass+=vec3(0.11,0.18,0.27)*(0.65+0.35*tint);
+  glass+=Z*(vec3(0.29,0.34,0.39)*reflection+vec3(0.20,0.24,0.29)*silk);
+  glass+=bevel*vec3(0.08,0.13,0.20)*edgeLight;
+  glass+=edge*vec3(0.43,0.50,0.57)*edgeLight;
+    glass+=vec3(0.10,0.008,0.014)*exp(-pow(abs((p.x-0.39)/0.018),2.0))*tint;
+  return mix(color,glass,face);
+}
+`,
+    frag: `
+  vec2 p=(gl_FragCoord.xy-R*.5)/R.y*1.3;
+  float aa=1.8/R.y;
+  vec3 color=room(p);
+  color=pane(color,p-vec2(-0.12,0.20),0.0,aa);
+  color=pane(color,p-vec2(0.125,-0.195),1.0,aa);
+  vec3 c=color;`,
+  },
   mesh: {
     label: 'Mesh gradient',
     colors: ['#FF8A5C', '#F4C7D4', '#7C8CFF', '#F6EDE0'],
     speed: 0.35,
     scale: 1,
-    grain: 0.15,
-    frag: `vec2 q=uv*Z;float a=n(q*1.2+vec2(T*.13,-T*.09));float b=n(q*1.7+vec2(-T*.11,T*.15)+4.);vec3 c=mix(mix(A,B,smoothstep(.15,.85,a)),mix(C,D,smoothstep(.2,.8,a)),smoothstep(.2,.8,b));`,
+    grain: 0,
+    frag: `vec2 q=uv*Z;float a=n(q*1.2+vec2(T*.13,-T*.09));float b=n(q*1.7+vec2(-T*.11,T*.15)+4.);vec3 c=mix(mix(A,B,smoothstep(.15,.85,a)),mix(C,D,smoothstep(.2,.8,a)),smoothstep(.2,.8,b));
+    if(Manual>0.5){
+      vec2 u=gl_FragCoord.xy/R;u.y=1.-u.y;
+      vec4 r=vec4(distance(u,M0),distance(u,M1),distance(u,M2),distance(u,M3));
+      vec4 w=1./max(r*r,vec4(.00001));
+      c=(A*w.x+B*w.y+C*w.z+D*w.w)/dot(w,vec4(1.));
+    }`,
   },
   aurora: {
     label: 'Aurora',
@@ -84,6 +135,56 @@ const NUMBERS = new Set(['speed', 'scale', 'grain']);
 
 /** `value` (the attribute's) as { preset, own }: the preset it names, or null
     for none it knows, and what it sets itself. */
+function validateGrid(own, preset) {
+  const g = own.grid;
+  // Refuse ambiguous sides, out-of-range indices and non-finite offsets.
+  const h = own.handles;
+  if (h != null) {
+    const count = g?.[0] * g?.[1],
+      keys = new Set();
+    if (
+      !Array.isArray(h) ||
+      h.length === 0 ||
+      h.length % 4 ||
+      h.length > count * 16
+    )
+      delete own.handles;
+    else
+      for (let k = 0; k < h.length; k += 4) {
+        const i = h[k],
+          d = h[k + 1],
+          id = i * 4 + d;
+        if (
+          !Number.isInteger(i) ||
+          i < 0 ||
+          i >= count ||
+          !Number.isInteger(d) ||
+          d < 0 ||
+          d > 3 ||
+          ![h[k + 2], h[k + 3]].every(
+            (v) => Number.isFinite(v) && Math.abs(v) <= 4,
+          ) ||
+          keys.has(id)
+        ) {
+          delete own.handles;
+          break;
+        }
+        keys.add(id);
+      }
+  }
+  if (
+    preset === 'mesh' &&
+    g?.length === 2 &&
+    g.every((v) => Number.isInteger(v) && v >= 2 && v <= 64) &&
+    own.points?.length === g[0] * g[1] * 2 &&
+    (own.colors?.length === g[0] * g[1] || (!own.colors && g[0] * g[1] === 4))
+  )
+    return;
+  if (g || preset !== 'mesh' || own.points?.length !== 8) delete own.points;
+  delete own.handles;
+  delete own.grid;
+  if (own.colors) own.colors = own.colors.slice(0, 4);
+}
 export function parseShader(value) {
   let preset = null;
   const own = {};
@@ -97,15 +198,24 @@ export function parseShader(value) {
     }
     const key = part.slice(0, at).trim().toLowerCase();
     const v = part.slice(at + 1).trim();
-    if (NUMBERS.has(key)) {
+    if (key === 'grid') {
+      own.grid = v.split(/\s+/).map(Number);
+    } else if (key === 'handles') {
+      own.handles = v.split(/\s+/, 65537).map(Number);
+    } else if (key === 'points') {
+      const points = v.split(/\s+/).map(Number);
+      if (points.length <= 8192 && points.every((x) => x >= 0 && x <= 1))
+        own.points = points;
+    } else if (NUMBERS.has(key)) {
       const n = parseFloat(v);
       if (Number.isFinite(n)) own[key] = n;
     } else if (key === 'colors') {
       // (Spaces inside var() and rgb() stay inside.)
       const list = v.match(/(?:[a-z-]+\([^)]*\)|[^\s]+)/gi) || [];
-      if (list.length) own.colors = list.slice(0, 4);
+      if (list.length) own.colors = list.slice(0, 4096);
     }
   }
+  validateGrid(own, preset);
   return { preset: preset && SHADERS[preset] ? preset : null, own };
 }
 
@@ -118,6 +228,9 @@ export function resolveShader(value) {
   return {
     preset: preset || SHADER_FIRST,
     colors,
+    ...(own.handles ? { handles: own.handles } : {}),
+    ...(own.grid ? { grid: own.grid } : {}),
+    ...(own.points ? { points: own.points } : {}),
     speed: own.speed ?? p.speed,
     scale: own.scale ?? p.scale,
     grain: own.grain ?? p.grain,
@@ -129,6 +242,11 @@ export function formatShader(preset, own = {}) {
   const p = SHADERS[preset] ? preset : SHADER_FIRST;
   const d = SHADERS[p];
   const parts = [p];
+  own = { ...own };
+  validateGrid(own, p);
+  if (own.handles) parts.push('handles: ' + own.handles.join(' '));
+  if (own.grid) parts.push('grid: ' + own.grid.join(' '));
+  if (p === 'mesh' && own.points) parts.push('points: ' + own.points.join(' '));
   if (
     own.colors?.length &&
     own.colors.some(
@@ -143,8 +261,16 @@ export function formatShader(preset, own = {}) {
 }
 
 /** The gradient a layer keeps of its colours, where nothing draws it. */
-export const shaderFallback = (colors) =>
-  `linear-gradient(135deg, ${colors.slice(0, 3).join(', ')})`;
+export const shaderFallback = (colors, points) =>
+  points
+    ? colors
+        .slice(0, 16)
+        .map(
+          (c, i) =>
+            `radial-gradient(ellipse at ${points[2 * i] * 100}% ${points[2 * i + 1] * 100}%, ${c}, transparent 76%)`,
+        )
+        .join(',') + `,linear-gradient(${colors[3]},${colors[3]})`
+    : `linear-gradient(135deg, ${colors.slice(0, 3).join(', ')})`;
 
 /** What it's called. */
 export const shaderLabel = (value) =>
@@ -155,13 +281,21 @@ const ATTR_RE = /<[a-z][^>]*\sdata-fil-shader(?=[\s=/>])/i;
 export const hasShader = (html) => ATTR_RE.test(String(html ?? ''));
 
 const SOURCES = Object.fromEntries(
-  Object.entries(SHADERS).map(([k, s]) => [k, s.frag]),
+  Object.entries(SHADERS).map(([k, s]) => [k, [s.prelude || '', s.frag]]),
 );
 
 // Runs in the page: nothing here may use anything outside it. `F`, each
 // preset's fragment body; `HEAD`, what they all start with; `D`, each preset's
 // defaults; `still`, the Design tab's copy.
-function shaderRuntime(F, HEAD, D, still) {
+function shaderRuntime(
+  F,
+  HEAD,
+  D,
+  still,
+  validateGrid,
+  drawGrid,
+  meshControls,
+) {
   const w = window,
     d = document;
   if (w.filShaders) return;
@@ -192,10 +326,18 @@ function shaderRuntime(F, HEAD, D, still) {
         }
         const k = part.slice(0, at).trim().toLowerCase(),
           v = part.slice(at + 1).trim();
-        if (k === 'colors')
+        if (k === 'grid') {
+          own.grid = v.split(/\s+/).map(Number);
+        } else if (k === 'handles') {
+          own.handles = v.split(/\s+/, 65537).map(Number);
+        } else if (k === 'points') {
+          const pts = v.split(/\s+/).map(Number);
+          if (pts.length <= 8192 && pts.every((x) => x >= 0 && x <= 1))
+            own.points = pts;
+        } else if (k === 'colors')
           own.colors = (v.match(/(?:[a-z-]+\([^)]*\)|[^\s]+)/gi) || []).slice(
             0,
-            4,
+            4096,
           );
         else if (k === 'speed' || k === 'scale' || k === 'grain') {
           const n = parseFloat(v);
@@ -203,10 +345,14 @@ function shaderRuntime(F, HEAD, D, still) {
         }
       });
     const p = D[name] ? name : 'mesh';
+    validateGrid(own, p);
     const colors = (own.colors || []).slice();
     while (colors.length < 4) colors.push(D[p].colors[colors.length]);
     return {
       preset: p,
+      grid: own.grid,
+      handles: own.handles,
+      points: own.points,
       colors,
       speed: own.speed != null ? own.speed : D[p].speed,
       scale: own.scale != null ? own.scale : D[p].scale,
@@ -267,8 +413,9 @@ function shaderRuntime(F, HEAD, D, still) {
       compile(
         gl.FRAGMENT_SHADER,
         HEAD +
+          F[name][0] +
           'void main(){vec2 uv=gl_FragCoord.xy/min(R.x,R.y);' +
-          F[name] +
+          F[name][1] +
           'gl_FragColor=vec4(grain(c,gl_FragCoord.xy),1.);}',
       ),
     );
@@ -276,9 +423,21 @@ function shaderRuntime(F, HEAD, D, still) {
     gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
     const u = {};
-    ['R', 'T', 'Z', 'G', 'A', 'B', 'C', 'D'].forEach(
-      (k) => (u[k] = gl.getUniformLocation(p, k)),
-    );
+    [
+      'R',
+      'T',
+      'Z',
+      'G',
+      'A',
+      'B',
+      'C',
+      'D',
+      'Manual',
+      'M0',
+      'M1',
+      'M2',
+      'M3',
+    ].forEach((k) => (u[k] = gl.getUniformLocation(p, k)));
     return (programs[name] = { p, u });
   }
   function size(it) {
@@ -286,25 +445,56 @@ function shaderRuntime(F, HEAD, D, still) {
     const box = it.el.offsetWidth
       ? [it.el.offsetWidth, it.el.offsetHeight]
       : [r.width, r.height];
+    const fixed = it.s.preset === 'mesh' && (!!it.s.points || it.s.speed === 0);
     const dpr = Math.min(
       w.devicePixelRatio || 1,
-      (w.innerWidth || 1200) < 700 ? 1 : 1.5,
+      fixed ? 2 : (w.innerWidth || 1200) < 700 ? 1 : 1.5,
     );
     let cw = Math.max(1, Math.round(box[0] * dpr)),
       ch = Math.max(1, Math.round(box[1] * dpr));
     const most = Math.max(cw, ch);
-    if (most > 1280) {
-      cw = Math.round((cw * 1280) / most);
-      ch = Math.round((ch * 1280) / most);
-    }
+    // Static gradients are drawn only on a change. Retain Retina detail
+    // without forcing every moving preset to refresh a 5K texture.
+    const maxSide = fixed ? 5120 : 1280;
+    const factor = Math.min(1, maxSide / most, Math.sqrt(15000000 / (cw * ch)));
+    cw = Math.max(1, Math.round(cw * factor));
+    ch = Math.max(1, Math.round(ch * factor));
     if (it.c.width !== cw) it.c.width = cw;
     if (it.c.height !== ch) it.c.height = ch;
   }
   function draw(it, t) {
+    if (it.s.grid) {
+      size(it);
+      const key = [
+        it.c.width,
+        it.c.height,
+        it.el.getAttribute(ATTR),
+        it.rgb,
+      ].join('|');
+      if (key !== it.gridKey) {
+        drawGrid(
+          it.ctx,
+          it.s.grid,
+          it.s.points,
+          it.rgb,
+          it.s.grain,
+          it.s.handles,
+          meshControls,
+        );
+        it.gridKey = key;
+      }
+      return true;
+    }
+    size(it);
+    const fixed = it.s.preset === 'mesh' && (!!it.s.points || it.s.speed === 0);
+    const key = fixed
+      ? [it.c.width, it.c.height, it.el.getAttribute(ATTR), it.rgb].join('|')
+      : null;
+    if (fixed && key === it.gridKey) return true;
+    it.gridKey = null;
     if (!context()) return false;
     const P = program(it.s.preset);
     if (!P) return false;
-    size(it);
     const cw = it.c.width,
       ch = it.c.height;
     if (glBox.width < cw) glBox.width = cw;
@@ -314,14 +504,25 @@ function shaderRuntime(F, HEAD, D, still) {
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.uniform2f(P.u.R, cw, ch);
-    gl.uniform1f(P.u.T, t * it.s.speed + it.seed);
+    gl.uniform1f(
+      P.u.T,
+      fixed
+        ? 3
+        : t * it.s.speed + (it.s.preset === 'glass-planes' ? 0 : it.seed),
+    );
     gl.uniform1f(P.u.Z, it.s.scale);
     gl.uniform1f(P.u.G, it.s.grain);
+    const pts = it.s.points;
+    gl.uniform1f(P.u.Manual, pts ? 1 : 0);
+    if (pts)
+      for (let i = 0; i < 4; i++)
+        gl.uniform2f(P.u['M' + i], pts[2 * i], pts[2 * i + 1]);
     ['A', 'B', 'C', 'D'].forEach((k, i) => gl.uniform3fv(P.u[k], it.rgb[i]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     it.ctx.clearRect(0, 0, cw, ch);
     // GL's first row is its lowest; only the corner drawn.
     it.ctx.drawImage(glBox, 0, glBox.height - ch, cw, ch, 0, 0, cw, ch);
+    it.gridKey = key;
     return true;
   }
   function read(it) {
@@ -488,7 +689,7 @@ const DEFAULTS = Object.fromEntries(
 /** The script that draws a page's shaders; `still` for the Design tab's frame.
     (Marked as motion's, so everything that strips that strips this.) */
 export function shaderScript({ still = false } = {}) {
-  return `<script data-fil-motion data-fil-shaders${still ? ' data-still' : ''}>(${shaderRuntime.toString()})(${json(SOURCES)}, ${json(COMMON)}, ${json(DEFAULTS)}, ${still});</script>`;
+  return `<script data-fil-motion data-fil-shaders${still ? ' data-still' : ''}>(${shaderRuntime.toString()})(${json(SOURCES)}, ${json(COMMON)}, ${json(DEFAULTS)}, ${still}, ${validateGrid.toString()}, ${drawGrid.toString()}, ${meshControls.toString()});</script>`;
 }
 
 /** A shader on a canvas of its own, one frame, for the picker's tiles. */
@@ -524,6 +725,7 @@ export function drawShaderTile(canvas, preset) {
     compile(
       gl.FRAGMENT_SHADER,
       COMMON +
+        (s.prelude || '') +
         'void main(){vec2 uv=gl_FragCoord.xy/min(R.x,R.y);' +
         s.frag +
         'gl_FragColor=vec4(grain(c,gl_FragCoord.xy),1.);}',

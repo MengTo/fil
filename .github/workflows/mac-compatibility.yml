@@ -1,0 +1,27 @@
+name: Mac compatibility
+on:
+  pull_request:
+  push:
+    branches: [main, 'feat/macos-design-workflow']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.repository.visibility == 'public' || github.event.repository.private == false
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+          architecture: arm64
+      - name: Install locked dependencies without lifecycle scripts
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ci --prefix PenImport --ignore-scripts --no-audit --no-fund
+      - name: Check editor, MCP, importer, native chat and isolated app runtime
+        run: bash macos/check.sh

@@ -267,6 +267,14 @@ export function Still({ asset, icon }) {
     month. */
 export function since(iso, { on = false } = {}) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (globalThis.filMacLanguage === 'de') {
+    const rel = new Intl.RelativeTimeFormat('de', { numeric: 'auto' });
+    if (s < 60) return 'gerade eben';
+    if (s < 3600) return rel.format(-Math.round(s/60),'minute');
+    if (s < 86400) return rel.format(-Math.round(s/3600),'hour');
+    if (s < 30*86400) return rel.format(-Math.round(s/86400),'day');
+    return (on ? 'am ' : '') + new Date(iso).toLocaleDateString('de-DE');
+  }
   const n = (v, unit) => `${v} ${unit}${v === 1 ? '' : 's'} ago`;
   if (s < 60) return 'just now';
   if (s < 3600) return n(Math.round(s / 60), 'minute');
@@ -286,7 +294,7 @@ export function since(iso, { on = false } = {}) {
   );
 }
 /** "Edited 3 hours ago". */
-export const edited = (iso) => 'Edited ' + since(iso);
+export const edited = (iso) => (globalThis.filMacLanguage === 'de' ? 'Bearbeitet ' : 'Edited ') + since(iso);
 
 /** Each run's outputs, in the order the provider returned them. */
 export function outputsOf(assets) {
@@ -578,7 +586,7 @@ export default function CanvasCards({
                 {trash
                   ? `Deleted ${since(c.deleted_at, { on: true })}${binnedBy ? ' by ' + (binnedBy === 'You' ? 'you' : binnedBy) : ''}`
                   : at
-                    ? `${edited(at)} · ${n} ${n === 1 ? 'node' : 'nodes'}`
+                    ? `${edited(at)} · ${n} ${globalThis.filMacLanguage === 'de' ? (n === 1 ? 'Element' : 'Elemente') : (n === 1 ? 'node' : 'nodes')}`
                     : '\u00a0'}
               </small>
             </span>

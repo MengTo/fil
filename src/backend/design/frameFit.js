@@ -385,7 +385,9 @@ function frameFit(cfg, freezeValue) {
     let out = fits
       ? 'html{scrollbar-width:none}html::-webkit-scrollbar{display:none}\n'
       : '';
-    for (const el of doc.querySelectorAll('[style]')) {
+    // Viewport values always include v/V. Let the selector skip the many
+    // thousands of fixed pixel styles on an imported design.
+    for (const el of doc.querySelectorAll('[style*="v" i],html[style*="%"]')) {
       const a = el.getAttribute('style') || '';
       const root = el === doc.documentElement && a.indexOf('%') >= 0;
       if (!(VPU.test(a) || root) || !el.style) continue;

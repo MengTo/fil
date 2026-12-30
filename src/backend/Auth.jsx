@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { startTransition, useEffect, useState } from 'react';
 import { AuthContext } from './authContext.js';
 import { supabase } from './supabase.js';
 import { BrandMark, useLook } from './ui.jsx';
@@ -31,7 +31,11 @@ export function AuthProvider({ children }) {
       if (event !== 'INITIAL_SESSION') setState((s) => ({ ...s, session }));
     });
     openSession().then(
-      (session) => alive && setState({ session, loading: false, error: '' }),
+      // Keep the existing loading screen while the workspace module and
+      // IndexedDB snapshot settle, without a second Suspense fallback.
+      (session) =>
+        alive &&
+        startTransition(() => setState({ session, loading: false, error: '' })),
       (e) =>
         alive && setState({ session: null, loading: false, error: e.message }),
     );

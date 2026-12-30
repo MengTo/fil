@@ -1,0 +1,1579 @@
+[
+  {
+    "family": "Anton",
+    "id": "anton",
+    "weights": [
+      400
+    ],
+    "styles": [
+      "normal"
+    ],
+    "variable": false,
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)"
+    },
+    "version": "v27",
+    "files": [
+      "anton-latin-400-normal.woff2",
+      "anton-latin-ext-400-normal.woff2"
+    ]
+  },
+  {
+    "family": "Archivo",
+    "id": "archivo",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wdth": {
+        "default": "100",
+        "min": "62",
+        "max": "125",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)"
+    },
+    "version": "v25",
+    "files": [
+      "archivo-latin-ext-wght-italic.woff2",
+      "archivo-latin-ext-wght-normal.woff2",
+      "archivo-latin-wght-italic.woff2",
+      "archivo-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Barlow Condensed",
+    "id": "barlow-condensed",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": false,
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ThinItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraLight.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraLightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Light.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-LightItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Regular.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Italic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Medium.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-MediumItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-SemiBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-SemiBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Bold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-BoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraBold.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-ExtraBoldItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-Black.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) BarlowCondensed-BlackItalic.ttf: Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)"
+    },
+    "version": "v13",
+    "files": [
+      "barlow-condensed-latin-100-italic.woff2",
+      "barlow-condensed-latin-100-normal.woff2",
+      "barlow-condensed-latin-200-italic.woff2",
+      "barlow-condensed-latin-200-normal.woff2",
+      "barlow-condensed-latin-300-italic.woff2",
+      "barlow-condensed-latin-300-normal.woff2",
+      "barlow-condensed-latin-400-italic.woff2",
+      "barlow-condensed-latin-400-normal.woff2",
+      "barlow-condensed-latin-500-italic.woff2",
+      "barlow-condensed-latin-500-normal.woff2",
+      "barlow-condensed-latin-600-italic.woff2",
+      "barlow-condensed-latin-600-normal.woff2",
+      "barlow-condensed-latin-700-italic.woff2",
+      "barlow-condensed-latin-700-normal.woff2",
+      "barlow-condensed-latin-800-italic.woff2",
+      "barlow-condensed-latin-800-normal.woff2",
+      "barlow-condensed-latin-900-italic.woff2",
+      "barlow-condensed-latin-900-normal.woff2",
+      "barlow-condensed-latin-ext-100-italic.woff2",
+      "barlow-condensed-latin-ext-100-normal.woff2",
+      "barlow-condensed-latin-ext-200-italic.woff2",
+      "barlow-condensed-latin-ext-200-normal.woff2",
+      "barlow-condensed-latin-ext-300-italic.woff2",
+      "barlow-condensed-latin-ext-300-normal.woff2",
+      "barlow-condensed-latin-ext-400-italic.woff2",
+      "barlow-condensed-latin-ext-400-normal.woff2",
+      "barlow-condensed-latin-ext-500-italic.woff2",
+      "barlow-condensed-latin-ext-500-normal.woff2",
+      "barlow-condensed-latin-ext-600-italic.woff2",
+      "barlow-condensed-latin-ext-600-normal.woff2",
+      "barlow-condensed-latin-ext-700-italic.woff2",
+      "barlow-condensed-latin-ext-700-normal.woff2",
+      "barlow-condensed-latin-ext-800-italic.woff2",
+      "barlow-condensed-latin-ext-800-normal.woff2",
+      "barlow-condensed-latin-ext-900-italic.woff2",
+      "barlow-condensed-latin-ext-900-normal.woff2"
+    ]
+  },
+  {
+    "family": "Bodoni Moda",
+    "id": "bodoni-moda",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "opsz": {
+        "default": "11",
+        "min": "6",
+        "max": "96",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "400",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni) BodoniModa-Italic[opsz,wght].ttf: Copyright 2020 The Bodoni Moda Project Authors (https://github.com/indestructible-type/Bodoni)"
+    },
+    "version": "v28",
+    "files": [
+      "bodoni-moda-latin-ext-wght-italic.woff2",
+      "bodoni-moda-latin-ext-wght-normal.woff2",
+      "bodoni-moda-latin-wght-italic.woff2",
+      "bodoni-moda-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Bricolage Grotesque",
+    "id": "bricolage-grotesque",
+    "weights": [
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "styles": [
+      "normal"
+    ],
+    "variable": {
+      "opsz": {
+        "default": "14",
+        "min": "12",
+        "max": "96",
+        "step": "0.1"
+      },
+      "wdth": {
+        "default": "100",
+        "min": "75",
+        "max": "100",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "200",
+        "max": "800",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)"
+    },
+    "version": "v10",
+    "files": [
+      "bricolage-grotesque-latin-ext-standard-normal.woff2",
+      "bricolage-grotesque-latin-ext-wght-normal.woff2",
+      "bricolage-grotesque-latin-standard-normal.woff2",
+      "bricolage-grotesque-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Chakra Petch",
+    "id": "chakra-petch",
+    "weights": [
+      300,
+      400,
+      500,
+      600,
+      700
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": false,
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-LightItalic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-Regular.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-Italic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-Medium.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-MediumItalic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-SemiBold.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-SemiBoldItalic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-Bold.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git) ChakraPetch-BoldItalic.ttf: Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)"
+    },
+    "version": "v13",
+    "files": [
+      "chakra-petch-latin-300-italic.woff2",
+      "chakra-petch-latin-300-normal.woff2",
+      "chakra-petch-latin-400-italic.woff2",
+      "chakra-petch-latin-400-normal.woff2",
+      "chakra-petch-latin-500-italic.woff2",
+      "chakra-petch-latin-500-normal.woff2",
+      "chakra-petch-latin-600-italic.woff2",
+      "chakra-petch-latin-600-normal.woff2",
+      "chakra-petch-latin-700-italic.woff2",
+      "chakra-petch-latin-700-normal.woff2",
+      "chakra-petch-latin-ext-300-italic.woff2",
+      "chakra-petch-latin-ext-300-normal.woff2",
+      "chakra-petch-latin-ext-400-italic.woff2",
+      "chakra-petch-latin-ext-400-normal.woff2",
+      "chakra-petch-latin-ext-500-italic.woff2",
+      "chakra-petch-latin-ext-500-normal.woff2",
+      "chakra-petch-latin-ext-600-italic.woff2",
+      "chakra-petch-latin-ext-600-normal.woff2",
+      "chakra-petch-latin-ext-700-italic.woff2",
+      "chakra-petch-latin-ext-700-normal.woff2"
+    ]
+  },
+  {
+    "family": "Chivo",
+    "id": "chivo",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2019 The Chivo Project Authors (https://github.com/Omnibus-Type/Chivo) Chivo-Italic[wght].ttf: Copyright 2019 The Chivo Project Authors (https://github.com/Omnibus-Type/Chivo)"
+    },
+    "version": "v21",
+    "files": [
+      "chivo-latin-ext-wght-italic.woff2",
+      "chivo-latin-ext-wght-normal.woff2",
+      "chivo-latin-wght-italic.woff2",
+      "chivo-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Cormorant Garamond",
+    "id": "cormorant-garamond",
+    "weights": [
+      300,
+      400,
+      500,
+      600,
+      700
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "300",
+        "max": "700",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant) CormorantGaramond-Italic[wght].ttf: Copyright 2015 The Cormorant Project Authors (github.com/CatharsisFonts/Cormorant)"
+    },
+    "version": "v21",
+    "files": [
+      "cormorant-garamond-cyrillic-wght-italic.woff2",
+      "cormorant-garamond-cyrillic-wght-normal.woff2",
+      "cormorant-garamond-latin-ext-wght-italic.woff2",
+      "cormorant-garamond-latin-ext-wght-normal.woff2",
+      "cormorant-garamond-latin-wght-italic.woff2",
+      "cormorant-garamond-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "DM Sans",
+    "id": "dm-sans",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "opsz": {
+        "default": "14",
+        "min": "9",
+        "max": "40",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "1000",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) DMSans-Italic[opsz,wght].ttf: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)"
+    },
+    "version": "v17",
+    "files": [
+      "dm-sans-latin-ext-standard-italic.woff2",
+      "dm-sans-latin-ext-standard-normal.woff2",
+      "dm-sans-latin-ext-wght-italic.woff2",
+      "dm-sans-latin-ext-wght-normal.woff2",
+      "dm-sans-latin-standard-italic.woff2",
+      "dm-sans-latin-standard-normal.woff2",
+      "dm-sans-latin-wght-italic.woff2",
+      "dm-sans-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "DM Serif Display",
+    "id": "dm-serif-display",
+    "weights": [
+      400
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": false,
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC. DMSerifDisplay-Italic.ttf: Copyright 2014 - 2017 Adobe Systems Incorporated (http://www.adobe.com/), with Reserved Font Name 'Source'. Copyright 2019 Google LLC."
+    },
+    "version": "v17",
+    "files": [
+      "dm-serif-display-latin-400-italic.woff2",
+      "dm-serif-display-latin-400-normal.woff2",
+      "dm-serif-display-latin-ext-400-italic.woff2",
+      "dm-serif-display-latin-ext-400-normal.woff2"
+    ]
+  },
+  {
+    "family": "Fraunces",
+    "id": "fraunces",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "opsz": {
+        "default": "14",
+        "min": "9",
+        "max": "144",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      },
+      "SOFT": {
+        "default": "0",
+        "min": "0",
+        "max": "100",
+        "step": "0.1"
+      },
+      "WONK": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces) Fraunces-Italic[SOFT,WONK,opsz,wght].ttf: Copyright 2020 The Fraunces Project Authors (github.com/undercasetype/Fraunces)"
+    },
+    "version": "v40",
+    "files": [
+      "fraunces-latin-ext-standard-italic.woff2",
+      "fraunces-latin-ext-standard-normal.woff2",
+      "fraunces-latin-ext-wght-italic.woff2",
+      "fraunces-latin-ext-wght-normal.woff2",
+      "fraunces-latin-standard-italic.woff2",
+      "fraunces-latin-standard-normal.woff2",
+      "fraunces-latin-wght-italic.woff2",
+      "fraunces-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Funnel Sans",
+    "id": "funnel-sans",
+    "weights": [
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "300",
+        "max": "800",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel) FunnelSans-Italic[wght].ttf: Copyright 2023 The Funnel Project Authors (https://github.com/Dicotype/Funnel)"
+    },
+    "version": "v3",
+    "files": [
+      "funnel-sans-latin-ext-wght-italic.woff2",
+      "funnel-sans-latin-ext-wght-normal.woff2",
+      "funnel-sans-latin-wght-italic.woff2",
+      "funnel-sans-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Geist",
+    "id": "geist",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font) Geist-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font)"
+    },
+    "version": "v5",
+    "files": [
+      "geist-cyrillic-wght-italic.woff2",
+      "geist-cyrillic-wght-normal.woff2",
+      "geist-latin-ext-v1401-normal.woff2",
+      "geist-latin-ext-wght-italic.woff2",
+      "geist-latin-ext-wght-normal.woff2",
+      "geist-latin-v1401-normal.woff2",
+      "geist-latin-wght-italic.woff2",
+      "geist-latin-wght-normal.woff2"
+    ],
+    "normalLatinVersion": "1.401",
+    "normalLatinPackage": "@fontsource-variable/geist@5.2.7"
+  },
+  {
+    "family": "Geist Mono",
+    "id": "geist-mono",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git) GeistMono-Italic[wght].ttf: Copyright 2024 The Geist Project Authors (https://github.com/vercel/geist-font.git)"
+    },
+    "version": "v6",
+    "files": [
+      "geist-mono-cyrillic-wght-italic.woff2",
+      "geist-mono-cyrillic-wght-normal.woff2",
+      "geist-mono-latin-ext-wght-italic.woff2",
+      "geist-mono-latin-ext-wght-normal.woff2",
+      "geist-mono-latin-wght-italic.woff2",
+      "geist-mono-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Hanken Grotesk",
+    "id": "hanken-grotesk",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk) HankenGrotesk-Italic[wght].ttf: Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)"
+    },
+    "version": "v12",
+    "files": [
+      "hanken-grotesk-latin-ext-wght-italic.woff2",
+      "hanken-grotesk-latin-ext-wght-normal.woff2",
+      "hanken-grotesk-latin-wght-italic.woff2",
+      "hanken-grotesk-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "IBM Plex Mono",
+    "id": "ibm-plex-mono",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": false,
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ThinItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ExtraLight.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-ExtraLightItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Light.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-LightItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Regular.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Italic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Medium.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-MediumItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-SemiBold.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-SemiBoldItalic.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-Bold.ttf: Copyright 2017 IBM Corp. All rights reserved. IBMPlexMono-BoldItalic.ttf: Copyright 2017 IBM Corp. All rights reserved."
+    },
+    "version": "v23",
+    "files": [
+      "ibm-plex-mono-cyrillic-100-italic.woff2",
+      "ibm-plex-mono-cyrillic-100-normal.woff2",
+      "ibm-plex-mono-cyrillic-200-italic.woff2",
+      "ibm-plex-mono-cyrillic-200-normal.woff2",
+      "ibm-plex-mono-cyrillic-300-italic.woff2",
+      "ibm-plex-mono-cyrillic-300-normal.woff2",
+      "ibm-plex-mono-cyrillic-400-italic.woff2",
+      "ibm-plex-mono-cyrillic-400-normal.woff2",
+      "ibm-plex-mono-cyrillic-500-italic.woff2",
+      "ibm-plex-mono-cyrillic-500-normal.woff2",
+      "ibm-plex-mono-cyrillic-600-italic.woff2",
+      "ibm-plex-mono-cyrillic-600-normal.woff2",
+      "ibm-plex-mono-cyrillic-700-italic.woff2",
+      "ibm-plex-mono-cyrillic-700-normal.woff2",
+      "ibm-plex-mono-latin-100-italic.woff2",
+      "ibm-plex-mono-latin-100-normal.woff2",
+      "ibm-plex-mono-latin-200-italic.woff2",
+      "ibm-plex-mono-latin-200-normal.woff2",
+      "ibm-plex-mono-latin-300-italic.woff2",
+      "ibm-plex-mono-latin-300-normal.woff2",
+      "ibm-plex-mono-latin-400-italic.woff2",
+      "ibm-plex-mono-latin-400-normal.woff2",
+      "ibm-plex-mono-latin-500-italic.woff2",
+      "ibm-plex-mono-latin-500-normal.woff2",
+      "ibm-plex-mono-latin-600-italic.woff2",
+      "ibm-plex-mono-latin-600-normal.woff2",
+      "ibm-plex-mono-latin-700-italic.woff2",
+      "ibm-plex-mono-latin-700-normal.woff2",
+      "ibm-plex-mono-latin-ext-100-italic.woff2",
+      "ibm-plex-mono-latin-ext-100-normal.woff2",
+      "ibm-plex-mono-latin-ext-200-italic.woff2",
+      "ibm-plex-mono-latin-ext-200-normal.woff2",
+      "ibm-plex-mono-latin-ext-300-italic.woff2",
+      "ibm-plex-mono-latin-ext-300-normal.woff2",
+      "ibm-plex-mono-latin-ext-400-italic.woff2",
+      "ibm-plex-mono-latin-ext-400-normal.woff2",
+      "ibm-plex-mono-latin-ext-500-italic.woff2",
+      "ibm-plex-mono-latin-ext-500-normal.woff2",
+      "ibm-plex-mono-latin-ext-600-italic.woff2",
+      "ibm-plex-mono-latin-ext-600-normal.woff2",
+      "ibm-plex-mono-latin-ext-700-italic.woff2",
+      "ibm-plex-mono-latin-ext-700-normal.woff2",
+      "ibm-plex-mono-symbols-100-normal.woff2",
+      "ibm-plex-mono-symbols-100-italic.woff2",
+      "ibm-plex-mono-symbols-200-normal.woff2",
+      "ibm-plex-mono-symbols-200-italic.woff2",
+      "ibm-plex-mono-symbols-300-normal.woff2",
+      "ibm-plex-mono-symbols-300-italic.woff2",
+      "ibm-plex-mono-symbols-400-normal.woff2",
+      "ibm-plex-mono-symbols-400-italic.woff2",
+      "ibm-plex-mono-symbols-500-normal.woff2",
+      "ibm-plex-mono-symbols-500-italic.woff2",
+      "ibm-plex-mono-symbols-600-normal.woff2",
+      "ibm-plex-mono-symbols-600-italic.woff2",
+      "ibm-plex-mono-symbols-700-normal.woff2",
+      "ibm-plex-mono-symbols-700-italic.woff2"
+    ]
+  },
+  {
+    "family": "Instrument Sans",
+    "id": "instrument-sans",
+    "weights": [
+      400,
+      500,
+      600,
+      700
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wdth": {
+        "default": "100",
+        "min": "75",
+        "max": "100",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "400",
+        "max": "700",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans) InstrumentSans-Italic[wdth,wght].ttf: Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)"
+    },
+    "version": "v4",
+    "files": [
+      "instrument-sans-latin-ext-wght-italic.woff2",
+      "instrument-sans-latin-ext-wght-normal.woff2",
+      "instrument-sans-latin-wght-italic.woff2",
+      "instrument-sans-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Inter",
+    "id": "inter",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "opsz": {
+        "default": "14",
+        "min": "14",
+        "max": "32",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)"
+    },
+    "version": "v21",
+    "files": [
+      "inter-cyrillic-wght-italic.woff2",
+      "inter-cyrillic-wght-normal.woff2",
+      "inter-greek-wght-italic.woff2",
+      "inter-greek-wght-normal.woff2",
+      "inter-latin-ext-wght-italic.woff2",
+      "inter-latin-ext-wght-normal.woff2",
+      "inter-latin-wght-italic.woff2",
+      "inter-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Inter Tight",
+    "id": "inter-tight",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight) InterTight-Italic[wght].ttf: Copyright 2022 The Inter Project Authors (https://github.com/rsms/inter-tight)"
+    },
+    "version": "v9",
+    "files": [
+      "inter-tight-cyrillic-wght-italic.woff2",
+      "inter-tight-cyrillic-wght-normal.woff2",
+      "inter-tight-greek-wght-italic.woff2",
+      "inter-tight-greek-wght-normal.woff2",
+      "inter-tight-latin-ext-wght-italic.woff2",
+      "inter-tight-latin-ext-wght-normal.woff2",
+      "inter-tight-latin-wght-italic.woff2",
+      "inter-tight-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "JetBrains Mono",
+    "id": "jetbrains-mono",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "800",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)"
+    },
+    "version": "v24",
+    "files": [
+      "jetbrains-mono-cyrillic-wght-italic.woff2",
+      "jetbrains-mono-cyrillic-wght-normal.woff2",
+      "jetbrains-mono-greek-wght-italic.woff2",
+      "jetbrains-mono-greek-wght-normal.woff2",
+      "jetbrains-mono-latin-ext-wght-italic.woff2",
+      "jetbrains-mono-latin-ext-wght-normal.woff2",
+      "jetbrains-mono-latin-wght-italic.woff2",
+      "jetbrains-mono-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Jost",
+    "id": "jost",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost) Jost-Italic[wght].ttf: Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)"
+    },
+    "version": "v20",
+    "files": [
+      "jost-cyrillic-wght-italic.woff2",
+      "jost-cyrillic-wght-normal.woff2",
+      "jost-latin-ext-wght-italic.woff2",
+      "jost-latin-ext-wght-normal.woff2",
+      "jost-latin-wght-italic.woff2",
+      "jost-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Manrope",
+    "id": "manrope",
+    "weights": [
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "styles": [
+      "normal"
+    ],
+    "variable": {
+      "wght": {
+        "default": "400",
+        "min": "200",
+        "max": "800",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2019 The Manrope Project Authors (https://github.com/googlefonts/manrope)"
+    },
+    "version": "v23",
+    "files": [
+      "manrope-cyrillic-wght-normal.woff2",
+      "manrope-greek-wght-normal.woff2",
+      "manrope-latin-ext-wght-normal.woff2",
+      "manrope-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Newsreader",
+    "id": "newsreader",
+    "weights": [
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "opsz": {
+        "default": "16",
+        "min": "6",
+        "max": "72",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "200",
+        "max": "800",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader) Newsreader-Italic[opsz,wght].ttf: Copyright 2020 The Newsreader Project Authors (http://github.com/productiontype/Newsreader)"
+    },
+    "version": "v26",
+    "files": [
+      "newsreader-latin-ext-standard-italic.woff2",
+      "newsreader-latin-ext-standard-normal.woff2",
+      "newsreader-latin-ext-wght-italic.woff2",
+      "newsreader-latin-ext-wght-normal.woff2",
+      "newsreader-latin-standard-italic.woff2",
+      "newsreader-latin-standard-normal.woff2",
+      "newsreader-latin-wght-italic.woff2",
+      "newsreader-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Open Sans",
+    "id": "open-sans",
+    "weights": [
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wdth": {
+        "default": "100",
+        "min": "75",
+        "max": "100",
+        "step": "0.1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "300",
+        "max": "800",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans) OpenSans-Italic[wdth,wght].ttf: Copyright 2020 The Open Sans Project Authors (https://github.com/googlefonts/opensans)"
+    },
+    "version": "v44",
+    "files": [
+      "open-sans-cyrillic-wght-italic.woff2",
+      "open-sans-cyrillic-wght-normal.woff2",
+      "open-sans-greek-wght-italic.woff2",
+      "open-sans-greek-wght-normal.woff2",
+      "open-sans-latin-ext-wght-italic.woff2",
+      "open-sans-latin-ext-wght-normal.woff2",
+      "open-sans-latin-wght-italic.woff2",
+      "open-sans-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Outfit",
+    "id": "outfit",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "normal"
+    ],
+    "variable": {
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)"
+    },
+    "version": "v15",
+    "files": [
+      "outfit-latin-ext-wght-normal.woff2",
+      "outfit-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Playfair Display",
+    "id": "playfair-display",
+    "weights": [
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "400",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name \"Playfair Display\". PlayfairDisplay-Italic[wght].ttf: Copyright 2017 The Playfair Display Project Authors (https://github.com/clauseggers/Playfair-Display), with Reserved Font Name \"Playfair Display\"."
+    },
+    "version": "v40",
+    "files": [
+      "playfair-display-cyrillic-wght-italic.woff2",
+      "playfair-display-cyrillic-wght-normal.woff2",
+      "playfair-display-latin-ext-wght-italic.woff2",
+      "playfair-display-latin-ext-wght-normal.woff2",
+      "playfair-display-latin-wght-italic.woff2",
+      "playfair-display-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Plus Jakarta Sans",
+    "id": "plus-jakarta-sans",
+    "weights": [
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "200",
+        "max": "800",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans) PlusJakartaSans-Italic[wght].ttf: Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)"
+    },
+    "version": "v12",
+    "files": [
+      "plus-jakarta-sans-latin-ext-wght-italic.woff2",
+      "plus-jakarta-sans-latin-ext-wght-normal.woff2",
+      "plus-jakarta-sans-latin-wght-italic.woff2",
+      "plus-jakarta-sans-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Roboto Condensed",
+    "id": "roboto-condensed",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2011 Google Inc. All Rights Reserved. RobotoCondensed-Italic[wght].ttf: Copyright 2011 Google Inc. All Rights Reserved."
+    },
+    "version": "v31",
+    "files": [
+      "roboto-condensed-cyrillic-wght-italic.woff2",
+      "roboto-condensed-cyrillic-wght-normal.woff2",
+      "roboto-condensed-greek-wght-italic.woff2",
+      "roboto-condensed-greek-wght-normal.woff2",
+      "roboto-condensed-latin-ext-wght-italic.woff2",
+      "roboto-condensed-latin-ext-wght-normal.woff2",
+      "roboto-condensed-latin-wght-italic.woff2",
+      "roboto-condensed-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Roboto Slab",
+    "id": "roboto-slab",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "normal"
+    ],
+    "variable": {
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "Apache-2.0",
+      "url": "http://www.apache.org/licenses/LICENSE-2.0",
+      "attribution": "Copyright 2018 The Roboto Slab Project Authors (https://github.com/googlefonts/robotoslab)"
+    },
+    "version": "v36",
+    "files": [
+      "roboto-slab-cyrillic-wght-normal.woff2",
+      "roboto-slab-greek-wght-normal.woff2",
+      "roboto-slab-latin-ext-wght-normal.woff2",
+      "roboto-slab-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Rubik",
+    "id": "rubik",
+    "weights": [
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "300",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik) Rubik-Italic[wght].ttf: Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)"
+    },
+    "version": "v31",
+    "files": [
+      "rubik-cyrillic-wght-italic.woff2",
+      "rubik-cyrillic-wght-normal.woff2",
+      "rubik-latin-ext-wght-italic.woff2",
+      "rubik-latin-ext-wght-normal.woff2",
+      "rubik-latin-wght-italic.woff2",
+      "rubik-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Sora",
+    "id": "sora",
+    "weights": [
+      100,
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800
+    ],
+    "styles": [
+      "normal"
+    ],
+    "variable": {
+      "wght": {
+        "default": "400",
+        "min": "100",
+        "max": "800",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)"
+    },
+    "version": "v17",
+    "files": [
+      "sora-latin-ext-wght-normal.woff2",
+      "sora-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Source Sans 3",
+    "id": "source-sans-3",
+    "weights": [
+      200,
+      300,
+      400,
+      500,
+      600,
+      700,
+      800,
+      900
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": {
+      "ital": {
+        "default": "0",
+        "min": "0",
+        "max": "1",
+        "step": "1"
+      },
+      "wght": {
+        "default": "400",
+        "min": "200",
+        "max": "900",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "http://scripts.sil.org/OFL",
+      "attribution": "Google Inc."
+    },
+    "version": "v20",
+    "files": [
+      "source-sans-3-cyrillic-wght-italic.woff2",
+      "source-sans-3-cyrillic-wght-normal.woff2",
+      "source-sans-3-greek-wght-italic.woff2",
+      "source-sans-3-greek-wght-normal.woff2",
+      "source-sans-3-latin-ext-wght-italic.woff2",
+      "source-sans-3-latin-ext-wght-normal.woff2",
+      "source-sans-3-latin-wght-italic.woff2",
+      "source-sans-3-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Space Grotesk",
+    "id": "space-grotesk",
+    "weights": [
+      300,
+      400,
+      500,
+      600,
+      700
+    ],
+    "styles": [
+      "normal"
+    ],
+    "variable": {
+      "wght": {
+        "default": "400",
+        "min": "300",
+        "max": "700",
+        "step": "1"
+      }
+    },
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2020 The Space Grotesk Project Authors (https://github.com/floriankarsten/space-grotesk)"
+    },
+    "version": "v22",
+    "files": [
+      "space-grotesk-latin-ext-wght-normal.woff2",
+      "space-grotesk-latin-wght-normal.woff2"
+    ]
+  },
+  {
+    "family": "Zilla Slab",
+    "id": "zilla-slab",
+    "weights": [
+      300,
+      400,
+      500,
+      600,
+      700
+    ],
+    "styles": [
+      "italic",
+      "normal"
+    ],
+    "variable": false,
+    "license": {
+      "type": "OFL-1.1",
+      "url": "https://openfontlicense.org",
+      "attribution": "Copyright 2017, The Mozilla Foundation ZillaSlab-LightItalic.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-Regular.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-Italic.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-Medium.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-MediumItalic.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-SemiBold.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-SemiBoldItalic.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-Bold.ttf: Copyright 2017, The Mozilla Foundation ZillaSlab-BoldItalic.ttf: Copyright 2017, The Mozilla Foundation"
+    },
+    "version": "v12",
+    "files": [
+      "zilla-slab-latin-300-italic.woff2",
+      "zilla-slab-latin-300-normal.woff2",
+      "zilla-slab-latin-400-italic.woff2",
+      "zilla-slab-latin-400-normal.woff2",
+      "zilla-slab-latin-500-italic.woff2",
+      "zilla-slab-latin-500-normal.woff2",
+      "zilla-slab-latin-600-italic.woff2",
+      "zilla-slab-latin-600-normal.woff2",
+      "zilla-slab-latin-700-italic.woff2",
+      "zilla-slab-latin-700-normal.woff2",
+      "zilla-slab-latin-ext-300-italic.woff2",
+      "zilla-slab-latin-ext-300-normal.woff2",
+      "zilla-slab-latin-ext-400-italic.woff2",
+      "zilla-slab-latin-ext-400-normal.woff2",
+      "zilla-slab-latin-ext-500-italic.woff2",
+      "zilla-slab-latin-ext-500-normal.woff2",
+      "zilla-slab-latin-ext-600-italic.woff2",
+      "zilla-slab-latin-ext-600-normal.woff2",
+      "zilla-slab-latin-ext-700-italic.woff2",
+      "zilla-slab-latin-ext-700-normal.woff2"
+    ]
+  }
+]

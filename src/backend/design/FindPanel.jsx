@@ -118,7 +118,7 @@ export default function FindPanel({
             ref={box}
             type="text"
             value={find.query}
-            placeholder="Find"
+            placeholder="Find or #ID"
             aria-label="Find"
             spellCheck={false}
             disabled={running}

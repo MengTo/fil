@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { setServerSecret } from '../secret.js';
 import { openHome } from './home.js';
+import { macUpdate } from './macUpdates.js';
 import { openDatabase, ownerOf } from './database.js';
 import { restApi } from './rest.js';
 import { storageApi } from './storage.js';
@@ -191,6 +192,43 @@ export async function openFil({ origin, dir, memory = false, env = ENV } = {}) {
 
   const ROUTES = [
     [
+      /^\/api\/local-agent\/(status|codex|google|claude)$/,
+      async (request) => {
+        if (
+          at.origin !== 'http://127.0.0.1:4747' ||
+          request.method !== 'POST' ||
+          request.headers.get('origin') !== at.origin ||
+          request.headers.get('sec-fetch-site') !== 'same-origin' ||
+          request.headers.get('x-fil-agent') !== 'native'
+        )
+          return new Response(null, { status: 403 });
+        const op = new URL(request.url).pathname.split('/').pop();
+        return fetch('http://127.0.0.1:4751/' + op, {
+          method: 'POST',
+          headers: {
+            origin: at.origin,
+            'x-fil-agent': 'native',
+            'sec-fetch-site': 'same-origin',
+          },
+          redirect: 'error',
+          signal: AbortSignal.timeout(10000),
+        }).catch(() => new Response(null, { status: 503 }));
+      },
+      256,
+    ],
+    [
+      /^\/api\/vector-pdf$/,
+      async (request) =>
+        (await import('./pen.js')).receiveVector(request, at.origin),
+      8 * 1024 * 1024,
+    ],
+    [
+      /^\/api\/pen-import$/,
+      async (request) =>
+        (await import('./pen.js')).receivePen(request, at.origin),
+      129 * 1024 * 1024,
+    ],
+    [
       /^\/(rest|storage|auth)\/v1\//,
       (request, own) => data(request, { own }),
       Infinity,
@@ -230,6 +268,10 @@ export async function openFil({ origin, dir, memory = false, env = ENV } = {}) {
         'cache-control': 'no-store',
       });
       return res.end();
+    }
+    if (path.startsWith('/mac-updates/')) {
+      if (!fromOwnPage(req.headers)) return say(res, 403, 'Local update only.');
+      return macUpdate(req, res, path, home.dir);
     }
     const route = ROUTES.find(([on]) => on.test(path));
     if (!route) return next();

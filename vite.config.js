@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { macLabels } from './scripts/macLabels.js';
 import localServer from './server/local/vite.js';
 
 /* model-viewer loads its meshopt decoder with a classic <script>, which can't
@@ -30,7 +31,7 @@ function meshoptDecoder() {
 }
 
 export default defineConfig({
-  plugins: [react(), localServer(), meshoptDecoder()],
+  plugins: [macLabels(), react(), localServer(), meshoptDecoder()],
   // Nothing from .env files goes into the app: they hold provider keys, and
   // only the server reads them (server/keys.js).
   envDir: false,

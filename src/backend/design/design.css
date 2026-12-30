@@ -422,6 +422,26 @@
 :root[data-theme='light'] .dz-layer {
   --pv-sh: rgba(20, 20, 40, 0.25);
 }
+.dz-layer.is-paper {
+  background: var(--bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.dz-stage.is-navigating .dz-frame,
+.dz-layer.is-paper .dz-world {
+  will-change: transform;
+}
+/* Transform a single backing surface per imported board. Keep the
+   original iframe viewport, so hit testing, type and export stay at 1:1. */
+.dz-frame.is-paper iframe,
+.dz-pv.is-paper .dz-pv-frame {
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+.dz-layer.is-paper .dz-pv {
+  box-shadow: 0 0 0 1px var(--line-3);
+}
 .dz-layer[hidden] {
   display: none;
 }

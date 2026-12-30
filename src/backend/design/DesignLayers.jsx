@@ -59,17 +59,68 @@ export function LayersTree({
       return changed ? next : o;
     });
   }, [sel, parents]);
-  useLayoutEffect(() => {
-    const el = rows.current.get(sel[sel.length - 1]);
-    el?.scrollIntoView({ block: 'nearest' });
-  }, [sel, open]);
+  const flat = useMemo(() => {
+    const out = [];
+    const walk = (n, depth) => {
+      out.push({ n, depth, index: out.length });
+      if (open.has(n.id)) n.kids.forEach((k) => walk(k, depth + 1));
+    };
+    if (tree) walk(tree, 0);
+    return out;
+  }, [tree, open]);
 
-  const flat = [];
-  const walk = (n, depth) => {
-    flat.push({ n, depth });
-    if (open.has(n.id)) n.kids.forEach((k) => walk(k, depth + 1));
-  };
-  if (tree) walk(tree, 0);
+  // Keep the entire tree for selection, search and reordering. On big pages
+  // only paint rows near the scroll port. The pitch is the 28px row + 1px gap.
+  const pitch = 29;
+  const windowed = flat.length > 300;
+  const [range, setRange] = useState([0, 60]);
+  useLayoutEffect(() => {
+    if (!windowed) return;
+    const root = list.current;
+    const port = root.parentElement;
+    const read = () => {
+      const top = port.getBoundingClientRect().top - root.getBoundingClientRect().top;
+      const lo = Math.max(0, Math.floor(top / pitch) - 12);
+      const hi = Math.ceil((top + port.clientHeight) / pitch) + 12;
+      setRange((r) => r[0] === lo && r[1] === hi ? r : [lo, hi]);
+    };
+    read();
+    port.addEventListener('scroll', read, { passive: true });
+    const observer = new ResizeObserver(read);
+    observer.observe(port);
+    return () => {
+      port.removeEventListener('scroll', read);
+      observer.disconnect();
+    };
+  }, [windowed, flat.length]);
+  useLayoutEffect(() => {
+    const id = sel[sel.length - 1];
+    if (!id) return;
+    const el = rows.current.get(id);
+    if (el) {
+      // New browsers may return a Promise. A React effect can only return
+      // its cleanup function, so never return the scrolling result.
+      el.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (!windowed) return;
+    const i = flat.findIndex(({ n }) => n.id === id);
+    if (i < 0) return;
+    const port = list.current.parentElement;
+    const dy = list.current.getBoundingClientRect().top - port.getBoundingClientRect().top;
+    port.scrollTop += dy + i * pitch - (port.clientHeight - pitch) / 2;
+  }, [sel, open, windowed, flat]);
+
+  const visible = windowed ? flat.slice(range[0], range[1]) : flat;
+  // A rename in progress must survive scrolling off screen and back.
+  if (windowed && naming) {
+    const edit = flat.find(({ n }) => n.id === naming);
+    if (edit && !visible.includes(edit)) visible.push(edit);
+  }
+  const visibleRows = useRef(visible);
+  useLayoutEffect(() => {
+    visibleRows.current = visible;
+  });
   const inSel = new Set(sel);
   const under = (id, top) => {
     for (let p = id; p; p = parents.get(p)) if (p === top) return true;
@@ -87,7 +138,7 @@ export function LayersTree({
       if (!moved && Math.abs(ev.clientY - y0) < 4) return;
       moved = true;
       let best = null;
-      for (const { n: m, depth } of flat) {
+      for (const { n: m, depth } of visibleRows.current) {
         const el = rows.current.get(m.id);
         if (!el) continue;
         const r = el.getBoundingClientRect();
@@ -137,17 +188,18 @@ export function LayersTree({
     addEventListener('pointercancel', up);
   };
 
-  const lr = list.current?.getBoundingClientRect();
+  const lr = drag?.target && list.current?.getBoundingClientRect();
   return (
     <div
       className="dz-layers"
+      style={windowed ? { height: flat.length * pitch - 1, overflowAnchor: 'none' } : undefined}
       ref={list}
       role="tree"
       aria-label="Layers"
       aria-multiselectable="true"
       onPointerLeave={() => onHover(null)}
     >
-      {flat.map(({ n, depth }) => {
+      {visible.map(({ n, depth, index }) => {
         const on = inSel.has(n.id);
         const lock = locked.has(n.id);
         const shut = !open.has(n.id);
@@ -170,7 +222,10 @@ export function LayersTree({
                 ? ' drop-in'
                 : '')
             }
-            style={{ paddingLeft: 4 + depth * 14 }}
+            style={{
+              paddingLeft: 4 + depth * 14,
+              ...(windowed ? { position: 'absolute', top: index * pitch, left: 0, right: 0 } : {}),
+            }}
             onPointerEnter={() => onHover(n.id)}
             onPointerDown={(e) => start(e, n)}
             onClick={(e) =>

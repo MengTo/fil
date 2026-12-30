@@ -101,11 +101,15 @@ export function layoutSite({
 }) {
   const order = [];
   const colW = {};
-  for (const r of rows)
+  // Responsive pages share columns. Paper sizes and design artboards are
+  // independent, so a single wide poster must not push every phone away.
+  for (const r of rows) {
+    if (r.artboard) continue;
     for (const f of r.frames) {
       if (!order.includes(f.bp)) order.push(f.bp);
       colW[f.bp] = Math.max(colW[f.bp] || 0, f.w);
     }
+  }
   const cols = {};
   let x = 0;
   for (const bp of order) {
@@ -115,12 +119,18 @@ export function layoutSite({
   const right = order.length ? x - colGap : 0;
   const frames = [],
     outRows = [];
-  let y = 0;
+  let y = 0, extent = right;
   for (const r of rows) {
     const h = Math.max(0, ...r.frames.map((f) => f.h));
-    for (const f of r.frames)
-      frames.push({ ...f, key: r.key, x: cols[f.bp], y });
-    outRows.push({ key: r.key, y, h, x0: 0, x1: right });
+    let edge = 0;
+    for (const f of r.frames) {
+      const x = r.artboard ? edge : cols[f.bp];
+      frames.push({ ...f, key: r.key, x, y });
+      edge = x + f.w + colGap;
+    }
+    const x1 = r.artboard ? Math.max(0, edge - colGap) : right;
+    extent = Math.max(extent, x1);
+    outRows.push({ key: r.key, y, h, x0: 0, x1 });
     y += h + rowGap;
   }
   const bottom = rows.length ? y - rowGap : 0;
@@ -136,7 +146,7 @@ export function layoutSite({
   const box = [
     parts.length ? -sideGap - widest : 0,
     0,
-    right,
+    extent,
     Math.max(bottom, partsBottom),
   ];
   return { frames, rows: outRows, parts: placed, cols, box };

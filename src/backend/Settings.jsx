@@ -1,3 +1,4 @@
+import { useEditRoute } from './subscriptionEdit.js';
 import { useEffect, useRef, useState } from 'react';
 import { version } from '../../package.json';
 import { money } from '../data/money.js';
@@ -93,9 +94,13 @@ export default function Settings({
 }
 
 /** A group of settings under a quiet heading. */
-function Group({ title, children }) {
+function Group({ title, children, billing = false }) {
   return (
-    <section className="lv-setx-group" aria-label={title}>
+    <section
+      className="lv-setx-group"
+      aria-label={title}
+      data-fil-billing={billing ? '' : undefined}
+    >
       {title && <h4>{title}</h4>}
       {children}
     </section>
@@ -279,6 +284,51 @@ function About() {
 }
 
 function Agents({ user, onClose }) {
+  const [sub, route] = useEditRoute();
+  const de = window.filMacLanguage === 'de';
+  return (
+    <>
+      <NativeAgents sub={sub} route={route} />
+      {sub ? (
+        <details className="lv-other-tools" data-fil-billing="">
+          <summary>
+            {de
+              ? 'Weitere API-Werkzeuge in Fil (optional)'
+              : 'Other API tools in Fil (optional)'}
+          </summary>
+          <p>
+            {de
+              ? 'Diese Einstellungen gelten für separate Werkzeuge wie Video und 3D. Der Abo-Chat und der Bildeditor bleiben im Abo.'
+              : 'For separate tools such as video and 3D. Chat and image edits stay on your subscription.'}
+          </p>
+          <PaidSettings user={user} />
+        </details>
+      ) : (
+        <PaidSettings user={user} />
+      )}
+      <ClaudeNotes />
+      <Group title="Connected agents">
+        <Row
+          label="Claude Code, Codex and others"
+          note="The agents you’ve let work in Fil, their keys and daily limits."
+        >
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              location.hash = 'agents';
+              onClose();
+            }}
+          >
+            Manage
+          </button>
+        </Row>
+      </Group>
+    </>
+  );
+}
+
+function PaidSettings({ user }) {
   const { toast } = useUI();
   const [, redraw] = useState(0);
   useEffect(() => onApprovals(() => redraw((n) => n + 1)), []);
@@ -289,11 +339,17 @@ function Agents({ user, onClose }) {
     );
   return (
     <>
-      <Group title="Paid runs">
+      <Group billing title="Paid runs">
         <Row
           label="Start paid runs without asking"
           id="setxAuto"
-          note={`In every chat and agent: generations, Design and 3D edits, and a video’s new clips and captions, up to ${money(a.cap)} each start as soon as they’re proposed. Each chat’s chip can still say Ask first.`}
+          note={
+            window.webkit?.messageHandlers?.filChat && !a.auto
+              ? window.filMacLanguage === 'de'
+                ? 'Aus. Jeder kostenpflichtige Auftrag erfordert eine Freigabe. Dein Abo bleibt unverändert.'
+                : 'Off. Paid actions require approval. Your subscription is unchanged.'
+              : `In every chat and agent: generations, Design and 3D edits, and a video’s new clips and captions, up to ${money(a.cap)} each start as soon as they’re proposed. Each chat’s chip can still say Ask first.`
+          }
         >
           <Switch
             on={a.auto}
@@ -302,33 +358,35 @@ function Agents({ user, onClose }) {
             onFlip={() => set({ auto: !a.auto })}
           />
         </Row>
-        <Row
-          label="Each run up to"
-          note="A run that could cost more asks first, whatever the switch says."
-        >
-          <div
-            className="seg lv-setx-seg"
-            role="group"
-            aria-label="Each run up to"
+        {(a.auto || !window.webkit?.messageHandlers?.filChat) && (
+          <Row
+            label="Each run up to"
+            note="A run that could cost more asks first, whatever the switch says."
           >
-            {CAPS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={a.cap === c}
-                onClick={() => set({ cap: c })}
-              >
-                {money(c)}
-              </button>
-            ))}
-          </div>
-        </Row>
+            <div
+              className="seg lv-setx-seg"
+              role="group"
+              aria-label="Each run up to"
+            >
+              {CAPS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  aria-pressed={a.cap === c}
+                  onClick={() => set({ cap: c })}
+                >
+                  {money(c)}
+                </button>
+              ))}
+            </div>
+          </Row>
+        )}
         <p className="lv-setx-note">
           <Icon name="lock" />
           <span>Deleting forever always asks, every time.</span>
         </p>
       </Group>
-      <Group title="Tasks">
+      <Group billing title="Tasks">
         <Row
           label="Each task up to"
           note="What the chat, or the agent in Design, 3D, Slides or a video edit, may spend on one thing you ask, its replies and runs together, before it stops and asks to go on."
@@ -368,7 +426,7 @@ function Agents({ user, onClose }) {
           </div>
         </Row>
       </Group>
-      <Group title="Small jobs">
+      <Group billing title="Small jobs">
         <Row
           label="Let Claude help as you work"
           id="setxHelp"
@@ -380,24 +438,6 @@ function Agents({ user, onClose }) {
             note="setxHelp"
             onFlip={() => set({ help: !a.help })}
           />
-        </Row>
-      </Group>
-      <ClaudeNotes />
-      <Group title="Connected agents">
-        <Row
-          label="Claude Code, Codex and others"
-          note="The agents you’ve let work in Fil, their keys and daily limits."
-        >
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={() => {
-              location.hash = 'agents';
-              onClose();
-            }}
-          >
-            Manage
-          </button>
         </Row>
       </Group>
     </>
@@ -573,5 +613,168 @@ function NoteForm({ most, label, text = '', save, cancel }) {
         Save
       </button>
     </form>
+  );
+}
+
+function NativeAgents({ sub, route }) {
+  const de = window.filMacLanguage === 'de';
+  const [info, setInfo] = useState(null),
+    [note, setNote] = useState('');
+  async function call(op) {
+    try {
+      const r = await fetch('/api/local-agent/' + op, {
+        method: 'POST',
+        headers: { 'X-Fil-Agent': 'native' },
+      });
+      if (!r.ok) throw Error();
+      const v = await r.json();
+      if (op === 'status') {
+        setInfo(v);
+        setNote('');
+      } else
+        setNote(
+          'Continue in the official app in Terminal. Ask it to use Fil MCP.',
+        );
+    } catch {
+      if (op === 'status') setInfo(false);
+      setNote(
+        de
+          ? 'Verbindung zu den Apps nicht verfügbar. Klicke auf „Aktualisieren“, um es erneut zu versuchen.'
+          : 'Can’t check local apps. Choose Refresh to try again.',
+      );
+    }
+  }
+  useEffect(() => {
+    call('status');
+  }, []);
+  return (
+    <Group title={de ? 'Abo auf diesem Mac' : 'Subscription on this Mac'}>
+      {window.webkit?.messageHandlers?.filChat && (
+        <>
+          <Row
+            label="Chat"
+            note={
+              de
+                ? 'Nutzt immer dein angemeldetes Abo.'
+                : 'Always uses your signed-in subscription.'
+            }
+          >
+            <button
+              type="button"
+              className="btn"
+              onClick={() =>
+                window.webkit.messageHandlers.filChat.postMessage({
+                  action: 'settings',
+                })
+              }
+            >
+              {de
+                ? 'Zugriff, Modell und Denkstufe …'
+                : 'Access, model and effort…'}
+            </button>
+          </Row>
+          <Row
+            label={
+              de
+                ? 'Bildeditor und Chat-Werkzeuge'
+                : 'Image editor and chat tools'
+            }
+            note={
+              sub
+                ? de
+                  ? 'Kein API-Schlüssel oder Ausgabenlimit nötig. Fil wechselt nie automatisch zur API.'
+                  : 'No API key or budget needed. Fil never switches to a paid API on its own.'
+                : de
+                  ? 'Bildbearbeitung über deinen API-Schlüssel. Kostenpflichtige Chat-Werkzeuge nutzen die Kontoeinstellungen unten.'
+                  : 'Image edits use your API key. Paid chat tools follow the account settings below.'
+            }
+          >
+            <select
+              className="btn"
+              data-fil-billing=""
+              aria-label={
+                de
+                  ? 'Bildeditor und Chat-Werkzeuge'
+                  : 'Image editor and chat tools'
+              }
+              value={sub ? 'subscription' : 'api'}
+              onChange={(e) => route(e.target.value)}
+            >
+              <option value="subscription">
+                {de ? 'Nur Abo' : 'Subscription only'}
+              </option>
+              <option value="api">
+                {de ? 'Kostenpflichtige API' : 'Paid API'}
+              </option>
+            </select>
+          </Row>
+        </>
+      )}
+      {Object.entries({
+        codex: 'ChatGPT · Codex',
+        claude: 'Claude Max · Claude Code',
+        google: 'Gemini · Antigravity',
+      }).map(([id, title]) => (
+        <Row
+          key={id}
+          label={title}
+          note={
+            info === false
+              ? de
+                ? 'Status nicht verfügbar'
+                : 'Status unavailable'
+              : info
+                ? info[id]
+                  ? de
+                    ? 'Angemeldet'
+                    : 'Signed in'
+                  : de
+                    ? 'Anmeldung erforderlich'
+                    : 'Sign-in required'
+                : de
+                  ? 'Prüfung läuft …'
+                  : 'Checking…'
+          }
+        >
+          {info && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              aria-label={(info[id] ? 'Open ' : 'Sign in to ') + title}
+              onClick={() => call(id)}
+            >
+              {info[id]
+                ? de
+                  ? 'Öffnen'
+                  : 'Open'
+                : de
+                  ? 'Anmelden'
+                  : 'Sign in'}
+            </button>
+          )}
+        </Row>
+      ))}
+      <Row
+        label={
+          de
+            ? 'Fil MCP im offiziellen Client nutzen'
+            : 'Use Fil MCP in the official client'
+        }
+        note={
+          note ||
+          (de
+            ? 'Öffnet den offiziellen Client mit deiner bestehenden Anmeldung.'
+            : 'Opens the official client with your existing sign-in.')
+        }
+      >
+        <button
+          className="btn btn-sm"
+          type="button"
+          onClick={() => call('status')}
+        >
+          {de ? 'Aktualisieren' : 'Refresh'}
+        </button>
+      </Row>
+    </Group>
   );
 }

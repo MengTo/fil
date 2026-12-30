@@ -1,3 +1,12 @@
+import {
+  accountApprovals,
+  setAccountApprovals,
+  CAPS,
+  macAutomatic,
+  onApprovals,
+} from './approvals.js';
+import { vectorSource } from './vectorAction.js';
+import { controlAction } from './macControls.js';
 import { MOST_PAST_EDITS } from './imageTools.js';
 import {
   Suspense,
@@ -126,6 +135,7 @@ import { MODES, themeById } from '../data/themes.js';
 import ChatHome from './ChatHome.jsx';
 import {
   canvasRoute,
+  canShowKeptCanvas,
   canvasHash,
   canvasUrl,
   isId,
@@ -161,6 +171,8 @@ import { canEraseNode, loadTrashedNodes, restoreNodes } from './nodeTrash.js';
 import { nodeName } from './NodeTrash.jsx';
 import { canvasesIn, usesOf } from './fileUses.js';
 import { readEarly, seedEarly } from './canvasEarly.js';
+import { vectorEdit, readEditRoute, onEditRoute } from './subscriptionEdit.js';
+import { requiresPaidAPI } from './macBilling.js';
 import { readItems } from './canvasItems.js';
 import { canEditRole } from './sharing.js';
 import { olderVersions } from './nodeRuns.js';
@@ -378,6 +390,27 @@ export default function Workspace({ route }) {
   );
 }
 
+function MacActivity() {
+  const [work, setWork] = useState(null);
+  useEffect(() => {
+    function update({ detail }) {
+      if (detail?.label && detail.hash === location.hash) setWork(detail);
+      else setWork(null);
+    }
+    window.addEventListener('fil:activity', update);
+    return () => window.removeEventListener('fil:activity', update);
+  }, []);
+  return (
+    work &&
+    work.hash === location.hash && (
+      <div className="lv-chat-progress" role="status">
+        <i aria-hidden="true" />
+        <span>{work.label}</span>
+      </div>
+    )
+  );
+}
+
 function Studio({ route }) {
   const { user } = useAuth();
   const { toast, openMenu } = useUI();
@@ -413,7 +446,10 @@ function Studio({ route }) {
   // What the studio opens on: the workspace as this browser last loaded
   // it, when every file's link is still good (workspaceCache.js); it's
   // refreshed behind. Otherwise it waits for the workspace to load.
-  const [start] = useState(() => keptStart(user.id));
+  const [start] = useState(() => {
+    const saved = keptStart(user.id);
+    return canShowKeptCanvas(linkedCanvas) ? saved : { ...saved, ready: false };
+  });
   const opening = start.ready ? start.data : null;
   const [workspaces, setWorkspaces] = useState(start.spaces?.workspaces || []),
     [workspaceId, setWorkspaceId] = useState(start.workspaceId),
@@ -461,6 +497,7 @@ function Studio({ route }) {
     setHomeTabState(t);
     remember.set('home.tab', t);
   };
+  const [projectSuggestion, setProjectSuggestion] = useState('');
   const [modal, setModal] = useState(null),
     [selected, setSelected] = useState(null),
     [busy, setBusy] = useState(false),
@@ -606,7 +643,9 @@ function Studio({ route }) {
         photo: myProfile.photo || null,
       });
   }, [myProfile, user.id]);
-  const displayName = (myProfile || keptMe)?.name || 'You';
+  const displayName =
+    (myProfile || keptMe)?.name ||
+    (globalThis.filMacLanguage === 'de' ? 'Du' : 'You');
   const myAvatar = (myProfile || keptMe)?.photo || null;
   // Everything here was made by the one person whose Fil this is, or by an
   // agent working for them.
@@ -1178,6 +1217,9 @@ function Studio({ route }) {
   const pagesDrawn = useRef(null);
   usePageThumbs(assets, {
     can: memberEditable,
+    // Snapshotting a large HTML page can occupy the same UI process for
+    // seconds. Library thumbnails can catch up after leaving Design.
+    editing: linkedCanvas.open?.screen === 'design',
     onSaved: (asset) => {
       thumbUrls.current.delete(asset.storage_path);
       pagesDrawn.current ||= setTimeout(() => {
@@ -1224,7 +1266,12 @@ function Studio({ route }) {
     // if every file's link is still good, and loads behind; else it waits
     // for the load, while the links of the files kept for it are signed
     // meanwhile, and shows them as soon as they are.
-    const data = workspaceId && keptRecord(user.id)?.data?.[workspaceId];
+    // A valid cached file URL can still point to the previous version.
+    // Apply the same rule when the workspace is selected asynchronously.
+    const data =
+      workspaceId &&
+      canShowKeptCanvas(canvasRoute(window.location.hash)) &&
+      keptRecord(user.id)?.data?.[workspaceId];
     const show = (d) => {
       setAssets(withLinks(d.assets, linkMaps(), svgShown.current));
       setProjects(d.projects || []);
@@ -1646,7 +1693,457 @@ function Studio({ route }) {
     );
     return c;
   }
+  async function insertProject(name) {
+    return unwrap(
+      await db
+        .from('projects')
+        .insert({
+          workspace_id: workspaceId,
+          name,
+          created_by: user.id,
+        })
+        .select()
+        .single(),
+    );
+  }
+
+  // Parallel clients produce plans only. A single writer validates the
+  // entire batch, places siblings in order and verifies each saved node.
+  async function createArtwork(detail, current) {
+    const { name: operation, args } = detail;
+    const projectOnly = operation === 'create_project';
+    const batch = operation === 'place_variants';
+    const list = batch ? args.variants : [args];
+    if (!Array.isArray(list) || list.length < 1 || list.length > 6)
+      throw Error('Invalid batch');
+    const art = list.map((a) => {
+      const name = String(a.name || '')
+        .trim()
+        .slice(0, 100);
+      if (!name) throw Error('Missing name');
+      const svg = projectOnly ? null : vectorSource(a.paths);
+      const filename =
+        (name.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 70) || 'Vector') +
+        '.svg';
+      return { name, svg, filename };
+    });
+    const projectName = projectOnly
+      ? art[0].name
+      : String(args.new_project || '')
+          .trim()
+          .slice(0, 100);
+    const hash = location.hash;
+    let board = projectName || args.new_canvas === true ? null : current;
+    const anchor = board && canvasCommands.current?.chatAnchor();
+    let saved = 0,
+      lastAsset;
+    const check = () => {
+      if (hash !== location.hash) throw Error('View changed');
+      if (
+        board === current &&
+        current &&
+        detail.anchor &&
+        detail.anchor !==
+          JSON.stringify(
+            canvasCommands.current?.chatAnchor(saved ? anchor : null),
+          )
+      )
+        throw Error('Selection changed');
+    };
+    check();
+    const target = projectName
+      ? (await insertProject(projectName)).id
+      : current?.project_id || project || null;
+    if (projectOnly) {
+      await refresh();
+      return { ok: true, text: 'Created project ' + art[0].name };
+    }
+    let previous = anchor?.node;
+
+    try {
+      for (const { name, filename, svg } of art) {
+        check();
+        const [file] = await uploadFiles(
+          [new File([svg], filename, { type: 'image/svg+xml' })],
+          target,
+        );
+        if (!file?.id || (target && file.project_id !== target))
+          throw Error('Check SVG in Library');
+        check();
+        if (!board) {
+          board = await createCanvas(null, { file, name }, true);
+          if (target && board.project_id !== target)
+            throw Error('Check saved canvas');
+        } else {
+          const rows = unwrap(await readItems(db, board.id, 'id,content'));
+          const source = rows.find((r) => r.id === previous)?.content;
+          if (previous && !source) throw Error('Reference changed');
+          const page = source?.sheet || anchor?.page;
+          const at = source
+            ? {
+                x: (Number(source.x) || 0) + (Number(source.w) || 280) + 96,
+                y: Number(source.y) || 0,
+              }
+            : {};
+          check();
+          const result = await api('filChatTools', {
+            workspaceId,
+            billing: readEditRoute(),
+            name: 'add_file',
+            arguments: {
+              canvas_id: board.id,
+              asset_id: file.id,
+              ...at,
+              ...(page ? { page } : {}),
+            },
+          });
+          if (!result?.ok) throw Error('Could not place SVG. Check Library.');
+        }
+        const rows = unwrap(await readItems(db, board.id, 'id,content'));
+        const item = rows.find((r) => r.content?.assetId === file.id);
+        if (!item) throw Error('Could not verify the saved SVG');
+        previous = item.id;
+        lastAsset = file.id;
+        saved++;
+        if (detail.run)
+          window.webkit?.messageHandlers?.filChat?.postMessage({
+            action: 'placed',
+            run: detail.run,
+            count: String(saved),
+          });
+      }
+      await refresh();
+      const names = art.map((a) => a.filename).join(', ');
+      return {
+        ok: true,
+        text:
+          (window.filMacLanguage === 'de' ? 'Gespeichert · ' : 'Saved · ') +
+          names +
+          ' · ' +
+          board.name,
+        canvas: board.id,
+        asset: lastAsset,
+        saved,
+      };
+    } catch (error) {
+      await refresh().catch(fail);
+      return {
+        ok: false,
+        text: saved + ' / ' + art.length + ' · ' + error.message,
+        saved,
+      };
+    }
+  }
+
   const newCanvas = () => task(() => createCanvas());
+  const colorJob = useRef(null);
+  const colorHistory = useRef(null);
+  useEffect(() => {
+    if (!navigator.userAgent.includes('FilMac/')) return;
+    const create = (event) => {
+      if (memberEditable && workspaceId && !busy)
+        event.detail.started = task(() => createCanvas());
+    };
+    const chat = ({ detail }) => {
+      if (!detail || !workspaceId) return;
+      const current = view === 'canvas' ? canvas : null;
+      const scope = [
+        workspaceId,
+        view,
+        current?.id || '',
+        project || '',
+        location.hash,
+      ].join('|');
+      // Target a single selected file or the sole SVG on a canvas only when no editor owns the request.
+      if (detail.op === 'canvasColor') {
+        const q = detail.job;
+        if (
+          !current ||
+          modal ||
+          busy ||
+          !memberEditable ||
+          readEditRoute() === 'api'
+        )
+          return;
+        if (q.op === 'mark') {
+          detail.result = canvasCommands.current?.markImage();
+          return;
+        }
+        const hash = location.hash;
+        detail.result = (async () => {
+          const target = canvasCommands.current?.colorTarget();
+          if (!target) return null;
+          const rows = unwrap(await readItems(db, current.id, 'id,content'));
+          if (
+            hash !== location.hash ||
+            canvasCommands.current?.colorTarget() !== target
+          )
+            return null;
+          const row = rows.find((r) => r.id === target);
+          if (!row) return null;
+          const file =
+            row.content?.assetId && (await assetOf(row.content.assetId));
+          if (
+            !file?.url ||
+            !isSvgAsset(file) ||
+            hash !== location.hash ||
+            canvasCommands.current?.colorTarget() !== target
+          )
+            return null;
+          const id = [scope, row.id, file.id].join('|');
+          if (q.op === 'viewResult' && file.id === q.id)
+            return canvasCommands.current.markImage();
+          const save = async (text, previous, count, redo) => {
+            if (
+              hash !== location.hash ||
+              canvasCommands.current?.colorTarget() !== target
+            )
+              return null;
+            const saved = await canvasCommands.current.saveCanvasColor(
+              file,
+              row.id,
+              text,
+            );
+            const check = unwrap(await readItems(db, current.id, 'id,content'));
+            if (
+              !check.some(
+                (r) => r.id === row.id && r.content?.assetId === saved,
+              )
+            )
+              throw Error('Check the saved canvas version.');
+            colorHistory.current = {
+              id: saved,
+              node: row.id,
+              canvas: current.id,
+              text: previous,
+              other: text,
+              redo,
+            };
+            return { ok: true, id: saved, count };
+          };
+          if (q.op === 'history') {
+            const last = colorHistory.current;
+            if (
+              last?.id !== file.id ||
+              last.node !== row.id ||
+              last.canvas !== current.id ||
+              q.id !== file.id ||
+              q.direction !== (last.redo ? 'redo' : 'undo')
+            )
+              return null;
+            return save(last.text, last.other, 0, !last.redo);
+          }
+          if (q.op === 'peek' && (q.preview || q.context)) {
+            const info = { id, svg: true, title: file.name || '' };
+            // Swatches are local hints. Skip previews for large files and
+            // unsupported styles. Begin still validates the latest version.
+            if (Number(file.size) > 512000) return info;
+            try {
+              const res = await fetch(file.url);
+              if (!res.ok || Number(res.headers.get('content-length')) > 512000)
+                return info;
+              const svg = await res.text();
+              if (svg.length <= 512000) {
+                const edit = vectorEdit(svg, null, false);
+                info.colors = Object.values(edit.colors).flat();
+                if (q.context) info.reference = edit.reference();
+              }
+            } catch {
+              return info;
+            }
+            return location.hash === hash &&
+              canvasCommands.current?.colorTarget() === target
+              ? info
+              : null;
+          }
+          if (q.op === 'peek') return { id, svg: true };
+          if (q.op === 'begin' && q.id === id) {
+            const response = await fetch(file.url);
+            if (!response.ok || location.hash !== hash)
+              throw Error('Reopen the SVG.');
+            const original = await response.text();
+            const vector = vectorEdit(original, null, false);
+            const token = crypto.randomUUID();
+            colorJob.current = { id, token, vector, original };
+            return {
+              token,
+              palette: JSON.stringify(vector.colors),
+              parts: JSON.stringify(vector.parts()),
+            };
+          }
+          const job = colorJob.current;
+          if (
+            q.op !== 'finish' ||
+            !job ||
+            job.token !== q.token ||
+            job.id !== id
+          )
+            return null;
+          colorJob.current = null;
+          if (q.error) return null;
+          const { text, count, pairs } = job.vector.finish(
+            JSON.parse(q.colors),
+          );
+          if (q.preview) return { ok: true, count, pairs };
+          return save(text, job.original, count, false);
+        })().catch((e) => ({ error: e.message }));
+        return;
+      }
+      const prefs = () => {
+        const mode = readEditRoute();
+        if (mode !== 'api') return { mode };
+        const { auto, cap, task } = accountApprovals(user);
+        return { mode, auto, cap, task };
+      };
+      if (detail.op === 'apiPreference') {
+        if (
+          readEditRoute() !== 'api' ||
+          !user?.id ||
+          !CAPS.includes(detail.cap) ||
+          typeof detail.auto !== 'boolean'
+        )
+          return;
+        detail.result = setAccountApprovals(
+          user,
+          { auto: detail.auto, cap: detail.cap },
+          db,
+        )
+          .then(() => ({ approval: prefs() }))
+          .catch(() => ({ approval: prefs(), syncError: true }));
+        return;
+      }
+      // A pending proposal may have outlived a change in Settings.
+      if (
+        detail.op === 'run' &&
+        readEditRoute() !== 'api' &&
+        requiresPaidAPI(detail.name, detail.args)
+      ) {
+        detail.result = {
+          ok: false,
+          text:
+            window.filMacLanguage === 'de'
+              ? 'Nur Abo ist aktiv. Es wurde nichts berechnet.'
+              : 'Subscription only is on. No charge was made.',
+        };
+        return;
+      }
+      // Never execute the model's permission claims. Only the native access
+      // controls and the current account decide, including at dispatch.
+      if (
+        detail.op === 'eligible' ||
+        (detail.op === 'run' && detail.automatic)
+      ) {
+        const allowed =
+          detail.scope === scope &&
+          memberEditable &&
+          !busy &&
+          !modal &&
+          macAutomatic(
+            detail.name,
+            detail.args,
+            current?.id,
+            prefs(),
+            detail.trash,
+          );
+        if (detail.op === 'eligible') {
+          detail.result = { allowed };
+          return;
+        }
+        if (!allowed) return;
+      }
+      if (detail.op === 'context') {
+        detail.result = {
+          scope,
+          view,
+          approval: prefs(),
+          anchor: current
+            ? JSON.stringify(canvasCommands.current?.chatAnchor() || null)
+            : '',
+          count: canvases.length,
+          projects: projects.length,
+          project: project || '',
+          canvas: current?.id || '',
+          name: current?.name || '',
+        };
+      } else if (detail.op === 'tools') {
+        detail.result = api('filChatTools', { billing: readEditRoute() });
+      } else if (
+        detail.op === 'run' &&
+        detail.scope === scope &&
+        !busy &&
+        (!modal || ['inspect_controls', 'use_control'].includes(detail.name)) &&
+        memberEditable
+      ) {
+        if (['inspect_controls', 'use_control'].includes(detail.name)) {
+          detail.result = controlAction(scope, detail.name, detail.args);
+        } else if (detail.name === 'save_generated_image') {
+          detail.result = (async () => {
+            const bytes = Uint8Array.from(atob(detail.args.png), (c) =>
+              c.charCodeAt(0),
+            );
+            const [file] = await uploadFiles(
+              [
+                new File([bytes], 'Fil-' + crypto.randomUUID() + '.png', {
+                  type: 'image/png',
+                }),
+              ],
+              current?.project_id || null,
+            );
+            if (!file?.id) throw Error('Upload failed');
+            if (!current) return { ok: true, text: 'Saved PNG in Library.' };
+            const result = await api('filChatTools', {
+              workspaceId,
+              name: 'add_file',
+              arguments: { canvas_id: current.id, asset_id: file.id },
+            });
+            await refresh().catch(fail);
+            return result;
+          })();
+        } else if (
+          detail.name === 'place_variants' ||
+          detail.name === 'create_vector' ||
+          detail.name === 'create_project'
+        ) {
+          detail.result = createArtwork(detail, current).catch((e) => ({
+            ok: false,
+            text: e.message,
+          }));
+        } else if (detail.name === 'new_project') {
+          setProjectSuggestion(String(detail.args?.name || '').slice(0, 100));
+          setModal('project');
+          detail.result = {
+            ok: true,
+            text: 'Enter the name in Fil and confirm to create the project.',
+          };
+        } else if (typeof detail.name === 'string' && detail.name) {
+          detail.result = api('filChatTools', {
+            billing: readEditRoute(),
+            workspaceId,
+            name: detail.name,
+            arguments: detail.args,
+          }).then(async (result) => {
+            if (result.ok) await refresh().catch(fail);
+            return result;
+          });
+        }
+      }
+    };
+    const refreshApproval = () =>
+      window.webkit?.messageHandlers?.filChat?.postMessage({
+        action: 'apiRefresh',
+      });
+    const stopApprovalUpdates = onApprovals(refreshApproval);
+    const stopRouteUpdates = onEditRoute(refreshApproval);
+    window.addEventListener('fil:mac-chat', chat);
+    window.addEventListener('fil:new-canvas', create);
+    return () => {
+      stopApprovalUpdates();
+      stopRouteUpdates();
+      window.removeEventListener('fil:new-canvas', create);
+      window.removeEventListener('fil:mac-chat', chat);
+    };
+  });
+
   /** Saves a canvas's snapshot for its card when what it shows changed (see
       canvasThumb.js), one at a time. A picture that can't be read leaves the
       card on its live miniature until the canvas changes. */
@@ -3826,11 +4323,11 @@ function Studio({ route }) {
   const canvasHome = canvas && projectOf(canvas);
   const crumbs =
     view === 'studio'
-      ? ['Home']
+      ? [VIEW_NAMES.studio[0]]
       : view === 'chat'
         ? ['Chat']
         : view === 'agents'
-          ? ['Agents']
+          ? [VIEW_NAMES.agents[0]]
           : view === 'canvas'
             ? canvas
               ? [
@@ -4026,7 +4523,7 @@ function Studio({ route }) {
         </a>
         {sideHead(
           'canvases',
-          'Canvases',
+          globalThis.filMacLanguage === 'de' ? 'Arbeitsflächen' : 'Canvases',
           memberEditable && (
             <button
               type="button"
@@ -4089,7 +4586,7 @@ function Studio({ route }) {
               {(projects.length > 0 || memberEditable) &&
                 sideHead(
                   'projects',
-                  'Projects',
+                  globalThis.filMacLanguage === 'de' ? 'Projekte' : 'Projects',
                   memberEditable && (
                     <button
                       type="button"
@@ -4200,7 +4697,23 @@ function Studio({ route }) {
               <kbd>⌘K</kbd>
             </button>
             {/* Until there's a key, the way to add one. */}
-            {capabilities?.providers &&
+            {window.webkit?.messageHandlers?.filChat &&
+            globalThis.filMacLanguage ? (
+              <button
+                type="button"
+                className="btn btn-primary lv-add-key"
+                onClick={() =>
+                  window.webkit.messageHandlers.filChat.postMessage({
+                    action: 'show',
+                  })
+                }
+              >
+                <Icon name="comment" />
+                Subscription chat
+                <kbd>⌘4</kbd>
+              </button>
+            ) : (
+              capabilities?.providers &&
               !Object.values(capabilities.providers).some(Boolean) && (
                 <button
                   type="button"
@@ -4210,13 +4723,15 @@ function Studio({ route }) {
                   <Icon name="key" />
                   Add an API key
                 </button>
-              )}
+              )
+            )}
             <div
               ref={setCanvasActionsHost}
               className="lv-canvas-actions-host"
             />
           </div>
         </header>
+        {window.webkit?.messageHandlers?.filChat && <MacActivity />}
         <CanvasPane
           on={canvasOn}
           {...shared}
@@ -4246,6 +4761,7 @@ function Studio({ route }) {
           active={view === 'canvas'}
           actionsHost={canvasActionsHost}
           commands={canvasCommands}
+          colorHistory={colorHistory}
           loading={
             loading ||
             listing ||
@@ -4595,23 +5111,17 @@ function Studio({ route }) {
       {modal === 'project' && (
         <Modal
           title={'New project'}
-          onClose={() => setModal(null)}
+          onClose={() => {
+            setProjectSuggestion('');
+            setModal(null);
+          }}
           onSubmit={(form) => {
             const name = form.get('name').trim();
             task(async () => {
-              const p = unwrap(
-                await db
-                  .from('projects')
-                  .insert({
-                    workspace_id: workspaceId,
-                    name,
-                    created_by: user.id,
-                  })
-                  .select()
-                  .single(),
-              );
+              const p = await insertProject(name);
               await refresh();
               goLibrary('all', p.id);
+              setProjectSuggestion('');
               setModal(null);
             });
           }}
@@ -4620,7 +5130,10 @@ function Studio({ route }) {
               <button
                 type="button"
                 className="btn"
-                onClick={() => setModal(null)}
+                onClick={() => {
+                  setProjectSuggestion('');
+                  setModal(null);
+                }}
               >
                 Cancel
               </button>
@@ -4635,6 +5148,7 @@ function Studio({ route }) {
             <input
               className="input"
               id="newName"
+              defaultValue={projectSuggestion}
               name="name"
               required
               maxLength={100}

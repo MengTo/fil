@@ -395,14 +395,19 @@ export const railFit = (height) =>
   height <= 0 || height >= 516 ? '' : height >= 442 ? 'short' : 'short tight';
 
 export const FITTED = { z: 1, x: 0, y: 0 };
-/** View `v` kept where it can be: in the middle along a side that fits the
-    stage (`stage`, [w, h]; `fitted`, the picture's size at z 1), and at most
-    a little past the picture's edge along one that doesn't. */
+// Keep the initial fitted area covered. A wide viewport can still fit
+// one axis after zooming. Forcing it back to center on every tick loses
+// the point under the cursor long before the image fills that axis.
 export function keepView(v, fitted, stage) {
   const z = Math.max(1, v.z);
   if (z === 1) return FITTED;
   const most = (i) =>
-    fitted[i] * z <= stage[i] ? 0 : (fitted[i] * z - stage[i]) / 2 + ZOOM_PAST;
+    Math.max(
+      (fitted[i] * (z - 1)) / 2,
+      fitted[i] * z <= stage[i]
+        ? 0
+        : (fitted[i] * z - stage[i]) / 2 + ZOOM_PAST,
+    );
   return {
     z,
     x: clamp(v.x, -most(0), most(0)),

@@ -195,6 +195,10 @@ export async function readDoc(file, plan) {
       /html?$/i.test(file.name) || file.type === 'text/html'
         ? htmlText(raw)
         : raw;
+    // Pen artboards may contain only graphical layers. Keep the HTML page
+    // and use its filename for the document node's text reference.
+    if (!text.trim() && isHtml(file) && raw.includes('data-pen-id="'))
+      text = file.name;
   }
   // Markdown keeps its spacing: indentation carries code blocks and nested
   // lists.

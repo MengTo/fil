@@ -1,10 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import zlib from 'node:zlib';
+import { zipSync } from 'three/addons/libs/fflate.module.js';
+import {
+  readFig,
+  filePages,
+  pageBounds,
+} from '../../src/backend/design/figmaFile.js';
 import {
   isFigmaHtml,
   figmaParts,
   archiveChunks,
+  unpack,
   readSchema,
   readMessage,
   readFigmaClipboard,
@@ -700,4 +707,119 @@ test('a copy too big to paste says so', () => {
     ],
   };
   assert.equal(figmaPage(many).big, true);
+});
+
+for (const zstd of [false, true])
+  test(
+    'local .fig file and ZIP container use the same decoder, zstd=' + zstd,
+    async () => {
+      const raw = figmaParts(figmaHtml({ zstd })).bytes;
+      for (const data of [
+        raw,
+        zipSync({ 'canvas.fig': raw, 'thumbnail.png': new Uint8Array([0]) }),
+      ]) {
+        const design = await readFig(data);
+        assert.deepEqual(design.names, ['Page 1']);
+        const page = design.render(0);
+        assert.deepEqual(page.bounds, { x: 0, y: 0, width: 1440, height: 721 });
+        assert.equal(page.layers, 2);
+        assert.match(page.html, /Héllo/);
+        assert.throws(() => design.render(1), /Choose/);
+      }
+      await assert.rejects(
+        unpack(archiveChunks(raw).chunks[1], 2),
+        /too large/,
+      );
+    },
+  );
+
+test('file import isolates the chosen canvas and maps embedded images, including negative origins', () => {
+  const canvas = {
+    guid: G(4),
+    type: 'CANVAS',
+    name: 'Icons',
+    parentIndex: { guid: G(0) },
+  };
+  const image = {
+    guid: G(5),
+    name: 'Photo',
+    type: 'RECTANGLE',
+    size: { x: 140, y: 65 },
+    transform: { m02: -85, m12: -35 },
+    parentIndex: { guid: G(4) },
+    fillPaints: [
+      { type: 'IMAGE', image: { hash: new Uint8Array(20).fill(1) } },
+    ],
+  };
+  const msg = {
+    nodeChanges: [
+      ...MESSAGE.nodeChanges,
+      canvas,
+      image,
+      { ...canvas, guid: G(6), internalOnly: true },
+      { ...canvas, guid: G(7), phase: 'REMOVED' },
+      { ...image, guid: G(8), phase: 'REMOVED', size: { x: 4000, y: 4000 } },
+      { ...image, guid: G(9), visible: false, size: { x: 5000, y: 5000 } },
+    ],
+  };
+  const images = {
+    ['images/' + '01'.repeat(20)]: Uint8Array.of(
+      137,
+      80,
+      78,
+      71,
+      13,
+      10,
+      26,
+      10,
+    ),
+  };
+  const design = filePages(msg, images);
+  assert.deepEqual(design.names, ['Page 1', 'Icons']);
+  const page = design.render(1);
+  assert.deepEqual(page.bounds, { x: -85, y: -35, width: 140, height: 65 });
+  assert.equal(page.pictures, 1);
+  assert.equal(page.spots, 0);
+  assert.match(page.html, /data:image\/png/);
+  assert.doesNotMatch(page.html, /Héllo/);
+  assert.equal(filePages(msg).render(1).spots, 1);
+  assert.equal(design.render(0).pictures, 0);
+  assert.match(design.render(0).html, /Héllo/);
+});
+
+test('file import rejects invalid archives and pages outside the editor budget', async () => {
+  await assert.rejects(readFig(new Uint8Array()), /32 MB/);
+  await assert.rejects(readFig({ length: 32 * 1024 * 1024 + 1 }), /32 MB/);
+  await assert.rejects(
+    readFig(zipSync({ 'other.txt': new Uint8Array() })),
+    /canvas\.fig/,
+  );
+  await assert.rejects(readFig(new Uint8Array(32)), /Figma/);
+  assert.throws(() => filePages({}), /no design pages/);
+  const canvas = MESSAGE.nodeChanges[1];
+  assert.throws(() => pageBounds([], canvas), /empty/);
+  const item = { ...MESSAGE.nodeChanges[2], type: 'RECTANGLE' };
+  assert.throws(
+    () => pageBounds([{ ...item, size: { x: 20000, y: 3 } }], canvas),
+    /outside/,
+  );
+  assert.deepEqual(
+    pageBounds(
+      [
+        {
+          ...item,
+          size: { x: 12, y: 20 },
+          transform: { m00: 0, m01: -1, m10: 1, m11: 0 },
+        },
+      ],
+      canvas,
+    ),
+    { x: -20, y: 0, width: 20, height: 12 },
+  );
+  const many = Array.from({ length: 4001 }, (_, i) => ({
+    ...item,
+    guid: G(2 + i),
+  }));
+  const file = filePages({ nodeChanges: [canvas, ...many] });
+  assert.throws(() => file.render(0), /4,000/);
 });

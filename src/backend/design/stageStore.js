@@ -19,6 +19,9 @@ export function createStageStore() {
     cam: null,
     // Content heights, by `${page}|${bp}`.
     heights: new Map(),
+    // Width of an imported Pen artboard including its visible effects.
+    paperWidths: new Map(),
+    paperHeights: new Map(),
     // Pages wider than their screen, by `${page}|${bp}`: by how many px.
     overs: new Map(),
     // Each page's background, by page, for its frames while they load.
@@ -71,6 +74,30 @@ export function createStageStore() {
       put({ cam });
     },
     setHeight: (page, bp, h) => setIn('heights', page + '|' + bp, h),
+    setPaperWidth: (page, html) => {
+      // Read only the first artboard's own integer-safe bounds. Never mount
+      // external design markup in the editor document.
+      const m =
+        /<body\b[^>]*>\s*<div\b[^>]*?\bdata-(?:pen|fil)-frame="([0-9.]+) ([0-9.]+)"/i.exec(
+          html,
+        );
+      const w = Math.ceil(Number(m?.[1]));
+      const h = Math.ceil(Number(m?.[2]));
+      const valid = w > 0 && w <= 16384 && h > 0 && Number.isFinite(h);
+      const width = valid ? w : undefined;
+      const height = valid ? h : undefined;
+      if (state.paperWidths.get(page) === width && state.paperHeights.get(page) === height) return;
+      const paperWidths = new Map(state.paperWidths);
+      const paperHeights = new Map(state.paperHeights);
+      if (valid) {
+        paperWidths.set(page, w);
+        paperHeights.set(page, h);
+      } else {
+        paperWidths.delete(page);
+        paperHeights.delete(page);
+      }
+      put({ paperWidths, paperHeights });
+    },
     /** How many px wider than its screen a page is at `bp` (0: it fits). */
     setOver: (page, bp, by) =>
       setIn('overs', page + '|' + bp, by > 0 ? by : null),

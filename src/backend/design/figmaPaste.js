@@ -369,7 +369,10 @@ function tracks(map, sizing) {
     weights, italic }], layers, pictures (carried in), spots (pictures the
     copy didn't carry), skipped: [types left out] }, or { big } past
     MAX_LAYERS. `spot` is what a picture the copy doesn't carry shows. */
-export function figmaPage(message, { spot = 'facet:slot' } = {}) {
+export function figmaPage(
+  message,
+  { spot = 'facet:slot', images, bounds } = {},
+) {
   const trees = figmaTrees(message);
   const blobs = message?.blobs || [];
   // Colours bound to variables (a library's or the file's): the copy
@@ -399,7 +402,10 @@ export function figmaPage(message, { spot = 'facet:slot' } = {}) {
     spots = 0;
   const pictureOf = (p) => {
     const bytes =
-      p.image?.dataBlob != null ? blobs[p.image.dataBlob]?.bytes : null;
+      (p.image?.dataBlob != null ? blobs[p.image.dataBlob]?.bytes : null) ??
+      (images && p.image?.hash
+        ? images['images/' + hex(p.image.hash, 64)]
+        : null);
     const type =
       bytes && TYPES.find(([m]) => hex(bytes, m.length / 2) === m)?.[1];
     if (type) {
@@ -586,7 +592,13 @@ export function figmaPage(message, { spot = 'facet:slot' } = {}) {
     }
     let setW = !hugW,
       setH = !hugH;
-    if (!parent) {
+    if (!parent && bounds) {
+      s.push(
+        ['position', 'absolute'],
+        ['left', px((t.m02 || 0) - bounds.x)],
+        ['top', px((t.m12 || 0) - bounds.y)],
+      );
+    } else if (!parent) {
       s.push(['position', 'relative']);
     } else if (!flow) {
       s.push(['position', 'absolute'], ['left', px(t.m02)], ['top', px(t.m12)]);

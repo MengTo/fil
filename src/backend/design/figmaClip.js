@@ -1,4 +1,4 @@
-import { decompress as unzstd } from 'fzstd';
+import { Decompress, decompress as unzstd } from 'fzstd';
 
 /* What Figma puts on the clipboard when you copy layers: HTML holding two
    base64 blobs in comments, a little JSON about the copy, <!--(figmeta)…
@@ -66,20 +66,49 @@ export function archiveChunks(bytes) {
   return { version, chunks };
 }
 
-async function inflateRaw(bytes) {
-  const stream = new Blob([bytes])
-    .stream()
-    .pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
+/** Local files have explicit decompressed size budgets. Stop collecting
+    output as soon as the limit is reached, including for zstd streams. */
+export async function unpack(bytes, limit = Infinity) {
+  const zstd =
+    bytes[0] === 0x28 &&
+    bytes[1] === 0xb5 &&
+    bytes[2] === 0x2f &&
+    bytes[3] === 0xfd;
+  if (zstd && limit === Infinity) return unzstd(bytes);
+  const chunks = [];
+  let length = 0;
+  const collect = (chunk) => {
+    length += chunk.byteLength;
+    if (length > limit) throw Error('The unpacked design is too large.');
+    chunks.push(chunk);
+  };
+  if (zstd) {
+    new Decompress(collect).push(bytes, true);
+  } else {
+    const stream = new Blob([bytes])
+      .stream()
+      .pipeThrough(new DecompressionStream('deflate-raw'));
+    if (limit === Infinity)
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    const reader = stream.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        collect(value);
+      }
+    } finally {
+      await reader.cancel();
+    }
+  }
+  const out = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
 }
-/** A chunk unpacked: zstd when it starts with zstd's magic, else deflated. */
-export const unpack = async (bytes) =>
-  bytes[0] === 0x28 &&
-  bytes[1] === 0xb5 &&
-  bytes[2] === 0x2f &&
-  bytes[3] === 0xfd
-    ? unzstd(bytes)
-    : inflateRaw(bytes);
 
 /* ---------- kiwi ---------- */
 

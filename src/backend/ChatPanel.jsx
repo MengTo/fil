@@ -2554,7 +2554,11 @@ function ChatPanel({
           }}
         />
       )}
-      {can ? (
+      {window.webkit?.messageHandlers?.filChat ? (
+        <button type="button" className="btn btn-primary" onClick={()=>window.webkit.messageHandlers.filChat.postMessage({action:'show', draft:text})}>
+          {window.filMacLanguage === 'de' ? 'Abo-Chat öffnen · ⌘4' : 'Open subscription chat · ⌘4'}
+        </button>
+      ) : can ? (
         <form
           className="composer lv-chat-cmp"
           autoComplete="off"

@@ -2059,6 +2059,15 @@ body .menu.menu-over-dz {
   place-items: center;
 }
 /* Zoomed in: the picture larger than the stage, moved about behind its edges. */
+.lv-ed-stage.lv-zoomed {
+  overflow: hidden;
+}
+.lv-ed-stage.lv-zoomed > .lv-ed-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y)));
+}
 .lv-ed-stage.lv-pan .lv-ed-frame,
 .lv-ed-stage.lv-pan .lv-ed-compare {
   cursor: grab;
@@ -2457,8 +2466,30 @@ body .menu.menu-over-dz {
 .lv-fv-star.on .i {
   fill: currentColor;
 }
-.lv-ed-frame:is([data-tool='brush'], [data-tool='erase']) {
+/* Keep the system crosshair until the brush preview is mounted. */
+.lv-ed-frame:has(> .lv-ed-cursor) {
   cursor: none;
+}
+.lv-ed-cursor,
+.lv-ed-cursor::after {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px #111,
+    inset 0 0 0 1px #fff;
+}
+.lv-ed-cursor::after {
+  content: '';
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  background: #fff;
+}
+.lv-ed-stage:is(.lv-pan, .lv-panning) .lv-ed-cursor {
+  display: none;
 }
 .lv-ed-frame > :is(img, canvas, svg) {
   position: absolute;
@@ -20477,5 +20508,332 @@ img.lv-tpl {
     :is(input, textarea, [contenteditable], [contenteditable] *) {
     -webkit-user-select: text;
     user-select: text;
+  }
+}
+
+.lv-svg-scope,
+.lv-svg-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lv-svg-scope {
+  flex-wrap: wrap;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+.lv-svg-chips {
+  flex: 1;
+  min-width: 64px;
+  overflow-x: auto;
+  padding: 4px;
+  gap: 5px;
+}
+.lv-svg-chips button {
+  flex: 0 0 26px;
+  height: 26px;
+  border: 1px solid var(--line-3);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #8885;
+  cursor: pointer;
+}
+.lv-svg-chips button:is(:hover, :focus-visible) {
+  outline: 2px solid var(--fg);
+  outline-offset: 1px;
+}
+.lv-svg-edit:focus-within {
+  outline: 2px solid var(--accent);
+}
+.lv-svg-edit .lv-ed-hint,
+.lv-svg-edit textarea::placeholder {
+  color: var(--fg-2);
+}
+
+/* Keep file navigation together when the sidebar narrows the editor. */
+@media (max-width: 1280px) {
+  .lv-ed-bar {
+    gap: 6px;
+  }
+  .lv-ed-bar .lv-lb-title {
+    order: -5;
+    flex: 1 1 48px;
+    min-width: 0;
+    margin-right: 0;
+  }
+  .lv-ed-bar > .lv-fv-tabs {
+    order: -4;
+  }
+  .lv-ed-bar .lv-ed-download {
+    order: -3;
+  }
+  .lv-ed-bar .lv-ed-close {
+    order: -2;
+  }
+  .lv-ed-bar::before {
+    content: '';
+    order: -1;
+    flex-basis: 100%;
+    margin-top: -6px;
+  }
+  .lv-ed-bar .sp {
+    display: none;
+  }
+}
+
+.lv-svg-edit :is(button, select, textarea):focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 3px;
+}
+
+.lv-shapes-trigger i {
+  height: 13px;
+  width: 13px;
+  box-shadow: 0 0 0 1px var(--line-3);
+  border-radius: 50%;
+}
+.lv-shapes-trigger i + i {
+  margin-left: -9px;
+}
+.lv-shapes {
+  position: fixed;
+  z-index: 40;
+  width: min(322px, calc(100vw - 20px));
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: var(--pop-shadow);
+  border: 1px solid var(--line-3);
+  overflow: auto;
+}
+.lv-shapes-top {
+  display: flex;
+  gap: 8px;
+}
+.lv-shapes input {
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  border: 1px solid var(--line-3);
+  min-width: 0;
+  flex: 1;
+  padding: 7px;
+  border-radius: 8px;
+}
+.lv-shapes-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  overflow: auto;
+  max-height: 218px;
+  padding: 4px;
+  scroll-padding: 5px;
+}
+.lv-shapes-grid button {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  cursor: pointer;
+  background: var(--bg);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 6px 0;
+  color: var(--fg);
+  font: inherit;
+  font-size: 10px;
+}
+.lv-shapes-grid button:hover {
+  border-color: var(--muted);
+}
+.lv-shapes-grid button[aria-pressed='true'] {
+  border-color: #47b6ce;
+  background: rgba(71, 182, 206, 0.13);
+}
+.lv-shapes-grid button[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  color: var(--fg);
+  font-size: 12px;
+}
+.lv-shapes-grid canvas {
+  width: 33px;
+  height: 33px;
+  filter: drop-shadow(0 0 1px currentColor);
+}
+.lv-shapes > span {
+  padding: 0 4px;
+  color: var(--muted);
+}
+.lv-ed-frame[data-tool='pick'] {
+  cursor: crosshair;
+}
+.lv-svg-scope .lv-svg-chips {
+  flex-wrap: wrap;
+  max-height: 72px;
+  overflow: auto;
+  padding: 6px;
+  scroll-padding: 6px;
+}
+.lv-svg-scope .lv-svg-chips:has(button:nth-child(9)) {
+  order: 2;
+  flex: 1 1 100%;
+}
+@media (max-width: 760px) {
+  .lv-svg-scope .lv-svg-chips {
+    order: 2;
+    flex: 1 1 100%;
+  }
+}
+.lv-chat-progress {
+  pointer-events: none;
+  position: fixed;
+  z-index: 10000;
+  right: 20px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(360px, calc(100vw - 40px));
+  border-radius: 14px;
+  border: 1px solid var(--line-3);
+  background: var(--surface);
+  box-shadow: var(--pop-shadow);
+  color: var(--fg);
+  font-size: 12px;
+  padding: 8px 12px;
+}
+.lv-chat-progress i {
+  width: 7px;
+  height: 7px;
+  background: #1cb8b4;
+  border-radius: 50%;
+  flex: none;
+}
+.lv-chat-progress span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lv-picture-view {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.lv-picture-view > img {
+  position: absolute;
+  cursor: zoom-in;
+  object-fit: contain;
+  max-width: none;
+  max-height: none;
+  width: var(--size);
+  height: var(--size);
+  left: calc(50% - var(--size) / 2 + var(--dx));
+  top: calc(50% - var(--size) / 2 + var(--dy));
+}
+.lv-picture-view.enlarged > img {
+  cursor: grab;
+}
+.lv-picture-view.enlarged:active > img {
+  cursor: grabbing;
+}
+.lv-picture-controls {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px;
+  border: 1px solid var(--line-3);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--pop-shadow);
+  font-variant-numeric: tabular-nums;
+}
+.lv-picture-controls button:nth-child(2) {
+  min-width: 56px;
+}
+.btn.lv-picture-step {
+  width: 30px;
+  flex: none;
+  padding: 0;
+  font-size: 17px;
+}
+
+/* Keep filename, mode and Download readable with a split editor and chat. */
+@media (max-width: 1060px) {
+  .lv-lb-bar .lv-picture-extra {
+    width: 32px;
+    padding: 0;
+    justify-content: center;
+  }
+  .lv-lb-bar .lv-picture-extra span {
+    display: none;
+  }
+  .lv-lb-bar:has(.lv-picture-extra) {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .lv-lb-bar:has(.lv-picture-extra) .lv-lb-title {
+    min-width: 132px;
+  }
+}
+@media (max-width: 760px) {
+  .lv-lb-bar:has(.lv-picture-extra) .lv-lb-title {
+    order: -2;
+    flex: 1 1 calc(100% - 44px);
+  }
+  .lv-lb-bar:has(.lv-picture-extra) > [aria-label='Close full view'] {
+    order: -1;
+  }
+}
+
+/* With the whole SVG selected the chat is the primary input. */
+.lv-svg-edit[hidden] {
+  display: none;
+}
+.lv-ed-frame[data-tool='whole'] {
+  cursor: default;
+}
+.lv-ed-stage.lv-zoomed:not(.lv-panning) .lv-ed-frame[data-tool='whole'] {
+  cursor: grab;
+}
+.lv-ed-frame[data-tool='whole']:hover {
+  outline-color: var(--accent);
+}
+.lv-graphic-actions {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px;
+  max-width: 100%;
+  border-radius: 12px;
+  background: var(--surface);
+  outline: var(--hair) solid var(--line-3);
+  box-shadow: var(--pop-shadow);
+}
+.lv-graphic-actions [role='status'] {
+  font-size: 12px;
+  color: var(--fg-2);
+  padding: 0 8px;
+  max-width: 40ch;
+}
+.lv-graphic-actions button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+@media (max-width: 800px) {
+  .lv-ed-bar .lv-whole-hint {
+    display: none;
   }
 }

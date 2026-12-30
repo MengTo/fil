@@ -26,14 +26,17 @@ const changed = (path) => {
 const first = !existsSync(built);
 if (
   first ||
-  [
-    'src',
-    'server',
-    'public',
-    'index.html',
-    'vite.config.js',
-    'package.json',
-  ].some((p) => changed(root + p) > statSync(built).mtimeMs)
+  // A sealed macOS bundle already includes the tested Vite distribution.
+  // Never run a build inside the installed application.
+  (process.env.FIL_BUNDLED !== '1' &&
+    [
+      'src',
+      'server',
+      'public',
+      'index.html',
+      'vite.config.js',
+      'package.json',
+    ].some((p) => changed(root + p) > statSync(built).mtimeMs))
 ) {
   console.log(
     first

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -246,4 +246,22 @@ test('a pasted link can’t reach this computer or its network', () => {
     'http://example.com:8080/',
   ])
     assert.throws(() => linkUrl(url), undefined, url);
+});
+
+test('the private Mac update channel only serves its two fixed file formats', async () => {
+  const d = join(dir, 'updates');
+  const xml = '/mac-updates/fil-mac-arm64.xml';
+  const zip = '/mac-updates/Fil-Mac-arm64-1.1.100.zip';
+  assert.equal((await ask(xml)).status,404);
+  await mkdir(d);
+  await writeFile(join(d,'fil-mac-arm64.xml'),'<rss/>');
+  await writeFile(join(d,'Fil-Mac-arm64-1.1.100.zip'),'sample');
+  await symlink(join(d,'fil-mac-arm64.xml'),join(d,'Fil-Mac-arm64-1.1.101.zip'));
+  assert.equal((await ask(xml)).text,'<rss/>');
+  assert.equal((await ask(zip)).text,'sample');
+  assert.equal((await ask(zip,{method:'HEAD'})).headers['content-length'],'6');
+  assert.equal((await ask(xml,{method:'POST'})).status,405);
+  assert.equal((await ask(xml,{headers:{origin:'https://example.org'}})).status,403);
+  for (const p of ['/mac-updates/Fil-Mac-arm64-1.1.101.zip','/mac-updates/other','/mac-updates/a/b.zip'])
+    assert.equal((await ask(p)).status,404);
 });

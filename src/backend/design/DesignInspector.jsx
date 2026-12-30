@@ -1,3 +1,4 @@
+import { editGrid, meshControls, drawGrid, asHandles } from '../meshGrid.js';
 import { money } from '../../data/money.js';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, useUI } from '../ui.jsx';
@@ -3150,6 +3151,503 @@ function ShaderTile({ name, on, onPick }) {
 
 /** A frame's animated background (shaders.js): a row as Motion's are, with
     the presets to pick from as tiles, and its colours, speed, size and grain. */
+export function MeshPoints({ s, change, vars }) {
+  const [picked, select] = useState(0);
+  const selected = Math.min(picked, s.colors.length - 1);
+  const [cols, rows] = s.grid || [2, 2];
+  const points = s.points || [0.2, 0.2, 0.8, 0.2, 0.2, 0.8, 0.8, 0.8];
+  const resize = (axis, insert) => {
+    const next = editGrid({ ...s, points }, axis, selected, insert);
+    const x = selected % cols,
+      y = Math.floor(selected / cols);
+    select(
+      Math.min(next.grid[1] - 1, y + (axis === 1 && insert ? 1 : 0)) *
+        next.grid[0] +
+        Math.min(next.grid[0] - 1, x + (axis === 0 && insert ? 1 : 0)),
+    );
+    change(next);
+  };
+  const canvas = useRef(null);
+  const [curves, setCurves] = useState(true);
+  const [side, setSide] = useState(1);
+  const geo = meshControls([cols, rows], points, s.handles);
+  const [sx, sy] = geo.point(selected);
+  const sides = ['Left', 'Right', 'Top', 'Bottom'];
+  const enabled = [
+    selected % cols > 0,
+    selected % cols < cols - 1,
+    selected >= cols,
+    selected + cols < s.colors.length,
+  ];
+  const activeSide = enabled[side] ? side : enabled.indexOf(true);
+  const limits = (n) =>
+    Math.min(4, Math.max(-4, Math.round(n * 10000) / 10000));
+  const adjust = (d, pair, merge = true) => {
+    const map = new Map(geo.values);
+    if (pair) map.set(selected * 4 + d, pair.map(limits));
+    else if (d != null) map.delete(selected * 4 + d);
+    else sides.forEach((_, k) => map.delete(selected * 4 + k));
+    change({ handles: map.size ? asHandles(map) : undefined }, { merge });
+  };
+  useEffect(() => {
+    const c = canvas.current;
+    if (!c || !s.grid) return;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    const swatches = c.parentElement.querySelectorAll('[data-mesh-color]');
+    const colors = Array.from(swatches, (el) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = getComputedStyle(el).backgroundColor;
+      ctx.fillRect(0, 0, 1, 1);
+      return Array.from(ctx.getImageData(0, 0, 1, 1).data, (x) => x / 255);
+    });
+    if (colors.length === s.colors.length)
+      drawGrid(ctx, s.grid, points, colors, s.grain, s.handles);
+  }, [s]);
+  const lines = [],
+    arms = [];
+  const xy = (p) => p.map((c) => c * 100).join(',');
+  for (let i = 0; i < points.length / 2; i++)
+    for (const [j, d] of [
+      [i % cols < cols - 1 ? i + 1 : -1, 1],
+      [i + cols, 3],
+    ])
+      if (j >= 0 && j < points.length / 2)
+        lines.push(
+          'M' +
+            xy(geo.point(i)) +
+            'C' +
+            xy(geo.control(i, d)) +
+            ' ' +
+            xy(geo.control(j, d - 1)) +
+            ' ' +
+            xy(geo.point(j)),
+        );
+  const show = !!s.grid && curves;
+  const thumb = (d) =>
+    geo.control(selected, d).map((t) => Math.max(0, Math.min(1, t)));
+  if (show)
+    sides.forEach((_, d) => {
+      if (enabled[d]) arms.push('M' + xy([sx, sy]) + 'L' + xy(thumb(d)));
+    });
+  const arrows = {
+    ArrowLeft: [-1, 0],
+    ArrowRight: [1, 0],
+    ArrowUp: [0, -1],
+    ArrowDown: [0, 1],
+  };
+  const move = (i, x, y) => {
+    const next = points.slice();
+    next.splice(
+      i * 2,
+      2,
+      ...[x, y].map((v) =>
+        Math.max(0, Math.min(1, Math.round(v * 1000) / 1000)),
+      ),
+    );
+    change({ points: next }, { merge: true });
+  };
+  return (
+    <div style={{ gridColumn: '1/-1' }}>
+      <div
+        style={{
+          position: 'relative',
+          height: s.grid ? 170 : 130,
+          margin: '14px 11px 18px',
+          borderRadius: 6,
+          background: s.colors
+            .slice(0, 16)
+            .map(
+              (c, i) =>
+                `radial-gradient(ellipse at ${points[i * 2] * 100}% ${points[i * 2 + 1] * 100}%, ${c}, transparent 82%)`,
+            )
+            .join(','),
+        }}
+      >
+        {s.grid && (
+          <canvas
+            ref={canvas}
+            width="456"
+            height="340"
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: 6,
+              width: '100%',
+              height: '100%',
+              pointerEvents: 'none',
+            }}
+          />
+        )}
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          style={{
+            position: 'relative',
+            width: '100%',
+            height: '100%',
+            pointerEvents: 'none',
+            overflow: 'visible',
+          }}
+        >
+          <path
+            d={lines.join('')}
+            fill="none"
+            stroke="#15163299"
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={lines.join('')}
+            fill="none"
+            stroke="#ffffffbf"
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={arms.join('')}
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="3"
+            vectorEffect="non-scaling-stroke"
+          />
+          <path
+            d={arms.join('')}
+            fill="none"
+            stroke="#4338ca"
+            strokeWidth="1.5"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {show &&
+          sides.map((name, d) => {
+            if (!enabled[d]) return null;
+            const [x, y] = thumb(d);
+            const title = name + ' Bézier handle';
+            return (
+              <button
+                type="button"
+                key={name}
+                aria-label={title}
+                title={title + ' · Arrow keys to nudge, double-click to reset'}
+                style={{
+                  position: 'absolute',
+                  zIndex: 3,
+                  left: x * 100 + '%',
+                  top: y * 100 + '%',
+                  width: 11,
+                  height: 11,
+                  border: '1.5px solid #4338ca',
+                  borderRadius: 3,
+                  background: geo.values.has(4 * selected + d)
+                    ? '#6055ff'
+                    : 'white',
+                  boxShadow: '0 0 0 1px white',
+                  padding: 0,
+                  transform: 'translate(-50%,-50%) rotate(45deg)',
+                  cursor: 'crosshair',
+                  touchAction: 'none',
+                }}
+                onFocus={() => setSide(d)}
+                onDoubleClick={() => adjust(d, null, false)}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  setSide(d);
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+                  const r =
+                    e.currentTarget.parentElement.getBoundingClientRect();
+                  adjust(d, [
+                    (e.clientX - r.left) / r.width - sx,
+                    (e.clientY - r.top) / r.height - sy,
+                  ]);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Delete' || e.key === 'Backspace') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    adjust(d, null, false);
+                    return;
+                  }
+                  const delta = arrows[e.key];
+                  if (!delta) return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  adjust(
+                    d,
+                    geo
+                      .offset(selected, d)
+                      .map(
+                        (v, k) => v + delta[k] * (e.shiftKey ? 0.05 : 0.005),
+                      ),
+                  );
+                }}
+              />
+            );
+          })}
+        {s.colors.map((c, i) => (
+          <button
+            type="button"
+            key={i}
+            data-mesh-color={i}
+            aria-label={'Mesh point ' + (i + 1)}
+            style={{
+              position: 'absolute',
+              top: points[2 * i + 1] * 100 + '%',
+              left: points[2 * i] * 100 + '%',
+              width: Math.min(18, Math.max(6, 120 / Math.max(cols, rows))),
+              aspectRatio: '1',
+              zIndex: i === selected ? 1 : 0,
+              outline: i === selected ? '2px solid #5b52ff' : undefined,
+              padding: 0,
+              border: '2px solid white',
+              boxShadow: '0 0 0 1px #0007',
+              borderRadius: '50%',
+              transform: 'translate(-50%,-50%)',
+              background: c,
+              touchAction: 'none',
+              cursor: 'grab',
+            }}
+            onFocus={() => select(i)}
+            aria-pressed={i === selected}
+            onKeyDown={(e) => {
+              const delta = arrows[e.key];
+              if (!delta) return;
+              e.stopPropagation();
+              e.preventDefault();
+              move(
+                i,
+                points[2 * i] + delta[0] * 0.01,
+                points[2 * i + 1] + delta[1] * 0.01,
+              );
+            }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              select(i);
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const r = e.currentTarget.parentElement.getBoundingClientRect();
+              move(
+                i,
+                (e.clientX - r.left) / r.width,
+                (e.clientY - r.top) / r.height,
+              );
+            }}
+          />
+        ))}
+      </div>
+      {s.grid && (
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr auto',
+            gap: 6,
+            marginBottom: 10,
+            alignItems: 'center',
+          }}
+        >
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label="Bézier handles"
+            aria-pressed={curves}
+            onClick={() => setCurves((v) => !v)}
+          >
+            {curves ? 'Hide handles' : 'Show handles'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={!sides.some((_, k) => geo.values.has(selected * 4 + k))}
+            aria-label="Reset point handles"
+            onClick={() => adjust(null, null, false)}
+          >
+            Reset point
+          </button>
+          {show && (
+            <div
+              style={{
+                gridColumn: '1/-1',
+                display: 'flex',
+                gap: 6,
+                alignItems: 'center',
+                fontSize: 12,
+              }}
+            >
+              <select
+                aria-label="Handle direction"
+                value={activeSide}
+                onChange={(e) => setSide(Number(e.target.value))}
+              >
+                {sides.map(
+                  (side, k) =>
+                    enabled[k] && (
+                      <option key={side} value={k}>
+                        {side}
+                      </option>
+                    ),
+                )}
+              </select>
+              {['X', 'Y'].map((name, k) => (
+                <label
+                  key={name}
+                  style={{
+                    display: 'flex',
+                    minWidth: 0,
+                    gap: 3,
+                    alignItems: 'center',
+                  }}
+                >
+                  {name}
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="-4"
+                    max="4"
+                    style={{
+                      minWidth: 0,
+                      width: '100%',
+                      font: 'inherit',
+                      color: 'inherit',
+                      background: 'var(--surface-2)',
+                      padding: 4,
+                      borderRadius: 5,
+                      border: 'none',
+                    }}
+                    aria-label={sides[activeSide] + ' handle ' + name}
+                    key={selected + '-' + activeSide + '-' + k}
+                    ref={(el) => {
+                      if (el && document.activeElement !== el)
+                        el.value = Number(
+                          geo.offset(selected, activeSide)[k].toFixed(4),
+                        );
+                    }}
+                    onBlur={(e) => {
+                      e.currentTarget.value = Number(
+                        geo.offset(selected, activeSide)[k].toFixed(4),
+                      );
+                    }}
+                    onChange={(e) => {
+                      const val = e.target.valueAsNumber;
+                      if (Number.isFinite(val))
+                        adjust(
+                          activeSide,
+                          geo
+                            .offset(selected, activeSide)
+                            .map((v, idx) => (k === idx ? val : v)),
+                        );
+                    }}
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr auto auto',
+          gap: 6,
+          alignItems: 'center',
+          marginBottom: 8,
+        }}
+      >
+        {['Column', 'Row'].map((name, i) => (
+          <div key={name} style={{ display: 'contents' }}>
+            <span>
+              {name}s · {[cols, rows][i]}
+            </span>
+            {[false, true].map((add) => (
+              <button
+                type="button"
+                className="btn btn-sm"
+                key={String(add)}
+                aria-label={(add ? 'Add ' : 'Remove ') + name.toLowerCase()}
+                disabled={add ? [cols, rows][i] >= 64 : [cols, rows][i] <= 2}
+                onClick={() => resize(i, add)}
+              >
+                {add ? '+' : '−'}
+              </button>
+            ))}
+          </div>
+        ))}
+      </div>
+      {s.grid && (
+        <>
+          <label>
+            Point{' '}
+            <select
+              aria-label="Select mesh point"
+              value={selected}
+              onChange={(e) => select(Number(e.target.value))}
+            >
+              {s.colors.map((c, i) => (
+                <option key={i} value={i}>
+                  {i + 1} · {Math.floor(i / cols) + 1}, {(i % cols) + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+          <PaintRow
+            key={selected}
+            paint={{ type: 'solid', color: s.colors[selected] }}
+            tip="Point colour"
+            vars={vars}
+            onChange={(p, o) => {
+              if (p?.type === 'solid') {
+                const colors = s.colors.slice();
+                colors[selected] = p.color.replace(/\s*,\s*/g, ',');
+                change({ colors }, o);
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() =>
+              change({
+                points: points.map((_, i) =>
+                  i % 2
+                    ? Math.floor(i / 2 / cols) / (rows - 1)
+                    : (Math.floor(i / 2) % cols) / (cols - 1),
+                ),
+              })
+            }
+          >
+            Align grid
+          </button>
+        </>
+      )}
+      <button
+        type="button"
+        className="btn btn-sm"
+        onClick={() => {
+          select(0);
+          change({
+            grid: undefined,
+            handles: undefined,
+            colors: s.grid
+              ? [
+                  s.colors[0],
+                  s.colors[cols - 1],
+                  s.colors.at(-cols),
+                  s.colors.at(-1),
+                ]
+              : s.colors,
+            points: s.points ? undefined : points,
+          });
+        }}
+      >
+        {s.points ? 'Restore animated mesh' : 'Use draggable points'}
+      </button>
+    </div>
+  );
+}
 export function ShaderSection({ infos, api, vars }) {
   const value = attrOf(infos[0], 'data-fil-shader');
   const on = value != null;
@@ -3246,49 +3744,57 @@ export function ShaderSection({ infos, api, vars }) {
           anchor={set}
           title={shaderLabel(value)}
           onClose={() => setSet(null)}
-          width={260}
+          width={s.preset === 'mesh' ? 312 : 260}
         >
           <div className="fz-popgrid">
-            <Label>Colours</Label>
-            {s.colors.map((c, i) => (
-              <PaintRow
-                key={i}
-                paint={{ type: 'solid', color: c }}
-                tip="Colour"
-                vars={vars}
-                onChange={(p, o) => {
-                  if (p?.type !== 'solid') return;
-                  const next = [...s.colors];
-                  next[i] = p.color.replace(/\s*,\s*/g, ',');
-                  change({ colors: next }, o);
-                }}
-              />
-            ))}
-            <Label>Movement</Label>
-            <Field
-              prefix="Speed"
-              tip="Speed"
-              col="a"
-              numeric
-              unit=""
-              step={0.05}
-              min={0}
-              max={3}
-              value={String(s.speed)}
-              onChange={(v, o) => change({ speed: parseFloat(v) || 0 }, o)}
-            />
-            <Field
-              prefix="Size"
-              tip="Size"
-              col="b"
-              numeric
-              unit=""
-              step={0.1}
-              min={0.2}
-              max={6}
-              value={String(s.scale)}
-              onChange={(v, o) => change({ scale: parseFloat(v) || 1 }, o)}
-            />
+            {s.preset === 'mesh' && (
+              <MeshPoints s={s} change={change} vars={vars} />
+            )}
+            {!s.grid && <Label>Colours</Label>}
+            {!s.grid &&
+              s.colors.map((c, i) => (
+                <PaintRow
+                  key={i}
+                  paint={{ type: 'solid', color: c }}
+                  tip="Colour"
+                  vars={vars}
+                  onChange={(p, o) => {
+                    if (p?.type !== 'solid') return;
+                    const next = [...s.colors];
+                    next[i] = p.color.replace(/\s*,\s*/g, ',');
+                    change({ colors: next }, o);
+                  }}
+                />
+              ))}
+            {!s.grid && (
+              <>
+                <Label>Movement</Label>
+                <Field
+                  prefix="Speed"
+                  tip="Speed"
+                  col="a"
+                  numeric
+                  unit=""
+                  step={0.05}
+                  min={0}
+                  max={3}
+                  value={String(s.speed)}
+                  onChange={(v, o) => change({ speed: parseFloat(v) || 0 }, o)}
+                />
+                <Field
+                  prefix="Size"
+                  tip="Size"
+                  col="b"
+                  numeric
+                  unit=""
+                  step={0.1}
+                  min={0.2}
+                  max={6}
+                  value={String(s.scale)}
+                  onChange={(v, o) => change({ scale: parseFloat(v) || 1 }, o)}
+                />
+              </>
+            )}
             <Field
               prefix="Grain"
               tip="Grain"

@@ -84,16 +84,26 @@ function shown(el) {
 export function findOnPage(root, search, { mains = false } = {}) {
   if (!root || !search) return [];
   const out = [];
+  // Build each path as we descend. Reconstructing it per result copies
+  // all siblings once for every match on a large, flat artboard.
+  const path = [];
+  const exactId = search.source.startsWith('#')
+    ? new RegExp('^(?:' + search.source + ')$', search.ignoreCase ? 'i' : '')
+    : null;
   const walk = (el) => {
+    let index = 0;
     for (const c of el.children) {
+      const current = index++;
       if (!shown(c) || (mains && c.hasAttribute('data-fil-label'))) continue;
+      path.push(current);
       visit(c);
       walk(c);
+      path.pop();
     }
   };
   const row = (el, kind, text) => ({
     id: el.getAttribute(ID) || null,
-    path: layerPath(el, root),
+    path: path.join('.'),
     kind,
     name: nameOf(el),
     count: countIn(text.replace(/\s+/g, ' '), search),
@@ -113,13 +123,26 @@ export function findOnPage(root, search, { mains = false } = {}) {
     const said =
       !el.hasAttribute('data-name') &&
       (tag === 'img' || tag === 'text' || isText(el));
-    if (said) return;
-    const name = nameOf(el);
-    if (countIn(name, search)) out.push(row(el, 'name', name));
+    if (!said) {
+      const name = nameOf(el);
+      if (countIn(name, search)) return void out.push(row(el, 'name', name));
+    }
+    // "#<id>" can locate imported as well as native layers. Like names,
+    // identifiers are navigation-only and cannot be changed by Replace.
+    if (exactId)
+      for (const attr of ['data-pen-id', ID]) {
+        const id = el.getAttribute(attr);
+        if (id && exactId.test('#' + id))
+          return void out.push(row(el, 'name', '#' + id));
+      }
   };
-  if (mains)
-    for (const main of root.querySelectorAll('[data-fil-main]')) walk(main);
-  else walk(root);
+  if (mains) {
+    for (const main of root.querySelectorAll('[data-fil-main]')) {
+      path.push(layerPath(main, root));
+      walk(main);
+      path.pop();
+    }
+  } else walk(root);
   return out;
 }
 
@@ -148,9 +171,17 @@ export function replaceOp(el, search, to) {
 export function replaceAllOps(root, search, to, opts) {
   const ops = [];
   let count = 0;
+  let byId;
   for (const hit of findOnPage(root, search, opts)) {
-    if (hit.kind === 'name') continue;
-    const el = root.querySelector(`[${ID}="${hit.id}"]`);
+    if (hit.kind === 'name' || !hit.id) continue;
+    if (!byId) {
+      byId = new Map();
+      for (const el of root.querySelectorAll('[data-fil-id]')) {
+        const id = el.getAttribute(ID);
+        if (!byId.has(id)) byId.set(id, el);
+      }
+    }
+    const el = byId.get(hit.id);
     const op = el && replaceOp(el, search, to);
     if (!op) continue;
     ops.push(op);

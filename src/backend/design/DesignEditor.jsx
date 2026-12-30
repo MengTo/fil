@@ -1,3 +1,5 @@
+import { physicalSize } from './physicalSvg.js';
+import { choosePaper } from './vectorPaper.js';
 import {
   useCallback,
   useEffect,
@@ -278,7 +280,7 @@ import {
   SIDE_GAP,
 } from './stageLayout.js';
 import { useStage } from './stageStore.js';
-import { fitGuard } from './frameFit.js';
+import { fitGuard, FIT_MIN, FIT_MAX } from './frameFit.js';
 import {
   movedFar,
   resizedAxes,
@@ -1918,19 +1920,43 @@ export default function DesignEditor({
   const heights = useStage(stageStore, (s) =>
     asleep ? NO_HEIGHTS : s.heights,
   );
+  const paperWidths = useStage(stageStore, (s) =>
+    asleep ? NO_HEIGHTS : s.paperWidths,
+  );
+  const paperHeights = useStage(stageStore, (s) =>
+    asleep ? NO_HEIGHTS : s.paperHeights,
+  );
   const overs = useStage(stageStore, (s) => s.overs);
   // The frame's own height, as it reports it (at its own width).
   const [ownFit, setOwnFit] = useState(null);
   const fitRef = useRef(null);
   if (!fitRef.current) fitRef.current = fitGuard();
-  const fw = kind === 'svg' ? svgW : (custom?.w ?? bpDef.w);
+  // Keep the imported artboard at its authored size. Smaller device
+  // previews remain available. Manually resized frames still take priority.
+  const pen = kind === 'html' ? d?.root?.firstElementChild : null;
+  // The Pen frame includes any shadow or unclipped artwork beyond its box.
+  // The margins live in the document stylesheet, not on the inline style.
+  const board = pen?.getAttribute('data-pen-frame') || pen?.getAttribute('data-fil-frame');
+  const paperW = Math.ceil(Number(board?.split(' ')[0]));
+  // Keep the live viewport stable while zooming vector-heavy documents.
+  // This is a paint decision only. Responsive breakpoints keep their widths.
+  const svgRoot = kind === 'svg' ? d?.root : pen;
+  const denseSvg = svgRoot?.localName === 'svg' &&
+    (svgRoot.childElementCount >= 1000 || svgRoot.firstElementChild?.childElementCount >= 1000);
+  const originalW = paperW > 0 && paperW <= 16384 ? paperW : null;
+  const originalH = Math.ceil(Number(board?.split(' ')[1]));
+  const compositeFrame = !!(originalW && rowsMode) || !!denseSvg;
+  const naturalW = !originalW ? bpDef.w :
+    bp==='base' ? originalW : Math.min(originalW,bpDef.w);
+  const fw = kind === 'svg' ? svgW : (custom?.w ?? naturalW);
   const fitting = rowsMode && custom?.h == null;
   const fitH =
     ownFit?.at === bp + '|' + fw
       ? ownFit.h
-      : (heights?.get(me + '|' + bp) ?? bpDef.h);
+      : (heights?.get(me + '|' + bp) ?? (originalW && originalH > 0
+          ? clamp(Math.ceil(originalH * Math.min(1, fw / originalW)), FIT_MIN, FIT_MAX) : bpDef.h));
   const fh = kind === 'svg' ? svgH : (custom?.h ?? (rowsMode ? fitH : bpDef.h));
-  const editBp = kind === 'svg' ? 'base' : breakpointAt(fw);
+  const editBp = kind === 'svg' ? 'base' : originalW && !custom?.w ? bp : breakpointAt(fw);
   // The site's pages, as rows: its home page first, then as Pages lists
   // them; once the stage has laid them out, in that order whichever page's
   // editor draws them (new pages after), so nothing moves between pages.
@@ -1981,18 +2007,26 @@ export default function DesignEditor({
     return layoutSite({
       rows: sitePages.map((p) => ({
         key: p.key,
+        artboard: !!(p.key === me ? originalW : paperWidths?.get(p.key)),
         frames: BREAKPOINTS.map((b) => {
           const mine = p.key === me && b.id === bp;
+          const penW = p.key === me ? originalW : paperWidths?.get(p.key);
+          const penH = p.key === me ? originalH : paperHeights?.get(p.key);
+          const w = mine ? fw : !penW ? b.w : b.id === 'base' ? penW : Math.min(b.w,penW);
+          const artboard = !!penW && penH > 0;
+          const estimated = artboard ? clamp(Math.ceil(penH * w / penW), FIT_MIN, FIT_MAX) : b.h;
           return {
             bp: b.id,
-            w: mine ? fw : b.w,
-            h: mine ? fh : (heights.get(p.key + '|' + b.id) ?? b.h),
+            denseSvg: p.key === me && denseSvg,
+            artboard,
+            w,
+            h: mine ? fh : (heights.get(p.key + '|' + b.id) ?? estimated),
             vh: b.h,
           };
         }),
       })),
     });
-  }, [rowsMode, sitePages, me, bp, fw, fh, heights, bpWidths]);
+  }, [rowsMode, sitePages, me, bp, fw, fh, heights, bpWidths,originalW,paperWidths,originalH,paperHeights,denseSvg]);
   const slot = world?.frames.find((f) => f.key === me && f.bp === bp) || null;
   const ex = slot?.x || 0,
     ey = slot?.y || 0;
@@ -2136,7 +2170,7 @@ export default function DesignEditor({
     };
     camAnim.current = requestAnimationFrame(step);
   }
-  useEffect(() => () => cancelAnimationFrame(camAnim.current), []);
+  useLayoutEffect(() => () => cancelAnimationFrame(camAnim.current), [asleep]);
   /** Everything in view: the site's pages and its parts. */
   function fitAll() {
     if (!world) return fitted;
@@ -2167,7 +2201,10 @@ export default function DesignEditor({
       side: sideOf(),
     });
     if (animate) animateCam(to);
-    else stageStore.setCam(to);
+    else {
+      stopCam();
+      stageStore.setCam(to);
+    }
   }
   useEffect(() => {
     if (!rowsMode) setViewState(null);
@@ -3591,7 +3628,14 @@ export default function DesignEditor({
           return probe.style.backgroundImage;
         };
         const wasFall =
-          was != null ? wrote(shaderFallback(resolveShader(was).colors)) : null;
+          was != null
+            ? wrote(
+                shaderFallback(
+                  resolveShader(was).colors,
+                  resolveShader(was).points,
+                ),
+              )
+            : null;
         ops.push({ t: 'attr', id, n: 'data-fil-shader', v: value });
         const map = {};
         if (value != null) {
@@ -3604,6 +3648,7 @@ export default function DesignEditor({
           if (!img || img === 'none' || img === wasFall)
             map['background-image'] = shaderFallback(
               resolveShader(value).colors,
+              resolveShader(value).points,
             );
         } else if (el.style.getPropertyValue('background-image') === wasFall)
           map['background-image'] = '';
@@ -7481,7 +7526,7 @@ export default function DesignEditor({
       setVec({ ...cur, subs, sel: null });
   }
   /** The selected shapes combined by `op` (pathBoolean.js) into one path,
-      in the bottom one's place with its look; curves become short lines. */
+      in the bottom one's place with its look. */
   async function combineShapes(op) {
     const dd = doc.current;
     const ids = tops().filter((id) => {
@@ -7494,7 +7539,7 @@ export default function DesignEditor({
       return toast('Select two or more shapes to combine them.', {
         quiet: true,
       });
-    const { flatten, mapNodes, shapeNodes } = await pathTools.load();
+    const { flatten, mapNodes, shapeNodes, nodesPath } = await pathTools.load();
     const first = byId(dd, ids[0]);
     const shapes = [];
     let toParent = null;
@@ -7513,31 +7558,43 @@ export default function DesignEditor({
       const rule =
         el.getAttribute('fill-rule') || el.style?.getPropertyValue('fill-rule');
       shapes.push({
-        polys: flatten(
-          mapNodes(subs, (q) => point(ctx.self, q[0], q[1])),
-          1,
-        ).map((x) => x.pts),
+        subs: mapNodes(subs, (q) => point(ctx.self, q[0], q[1])),
         evenOdd: rule === 'evenodd',
       });
     }
     if (shapes.length < 2 || !toParent)
       return toast('Those shapes couldn’t be combined.', { quiet: true });
-    let polys;
+    const local = (q) => point(toParent, q[0], q[1]);
+    let d;
     try {
-      polys = combine(await loadClipper(), op, shapes);
+      if (
+        shapes.some(({ subs }) =>
+          subs.some((s) => s.nodes.some((n) => n.i || n.o)),
+        )
+      ) {
+        const { combineCurves } = await import('./curveBoolean.js');
+        d = nodesPath(mapNodes(combineCurves(op, shapes), local));
+      } else {
+        const polys = combine(
+          await loadClipper(),
+          op,
+          shapes.map(({ subs, evenOdd }) => ({
+            polys: flatten(subs, 1).map((x) => x.pts),
+            evenOdd,
+          })),
+        );
+        d = polysPath(polys.map((pl) => pl.map(local)));
+      }
     } catch {
       return toast('Those shapes couldn’t be combined.', { quiet: true });
     }
-    if (!polys.length)
+    if (!d)
       return toast(
         op === 'intersect'
           ? 'Those shapes don’t overlap.'
           : 'Nothing is left of those shapes.',
         { quiet: true },
       );
-    const d = polysPath(
-      polys.map((pl) => pl.map((q) => point(toParent, q[0], q[1]))),
-    );
     // The bottom shape's look; the result's in its parent's units.
     const keep = [...first.attributes]
       .filter(
@@ -7604,22 +7661,77 @@ export default function DesignEditor({
     );
   }
 
+  // The Mac sidebar can point at an explicitly attached layer. It receives
+  // a name for other objects and can only replace an unchanged plain text.
+  useEffect(() => {
+    if (!active || asleep || status !== 'ready' || !window.filMacLanguage) return;
+    const onText = ({ detail }) => {
+      if (lockedRef.current || !doc.current || !detail) return;
+      const { original, reveal: jump, replacement } = detail;
+      if (!jump && selRef.current.length !== 1) return;
+      const id = jump ? original?.id : selRef.current[0];
+      if (!id) return;
+      const el = byId(doc.current, id);
+      if (!el) return;
+      const plain = !el.childElementCount && (el.localName === 'text' || isText(el)) &&
+        el.textContent?.trim() && el.textContent.length <= 4096;
+      const name = (el.getAttribute('data-name') || el.getAttribute('aria-label') ||
+        el.localName).slice(0, 160);
+      const text = plain ? el.textContent : name;
+      const kind = plain ? 'text' : 'object';
+      if (!jump && replacement == null) {
+        detail.result = { text, id, key: me, kind, name };
+        return;
+      }
+      if (original?.id !== id || original.key !== me || original.text !== text ||
+          original.kind !== kind || original.name !== name) return;
+      if (jump && replacement == null) {
+        setSel([id]);
+        reveal(id);
+        detail.result = { ok: 'yes' };
+        return;
+      }
+      if (jump || !plain || typeof replacement !== 'string' || !replacement.trim() ||
+          replacement.length > 4096 || /[\r\n]/.test(replacement)) return;
+      if (commit([{ t: 'html', id, h: esc(replacement) }]) !== false)
+        detail.result = { ok: 'yes' };
+    };
+    window.addEventListener('fil:subscription-text', onText);
+    return () => window.removeEventListener('fil:subscription-text',onText);
+  });
   /* ---------- wheel: scroll the page, pan or zoom ---------- */
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
+    // A trackpad can send several deltas between paints. Compose every
+    // input against the pending view and publish only once per frame.
+    let pending = null, frameId = 0, endGesture;
+    const queue = (target) => {
+      if (originalW && rowsMode) {
+        el.classList.add('is-navigating');
+        clearTimeout(endGesture);
+        endGesture = setTimeout(() => el.classList.remove('is-navigating'), 140);
+      }
+      pending = target;
+      if (!frameId) frameId = requestAnimationFrame(() => {
+        frameId = 0;
+        const next = pending;
+        pending = null;
+        vRef.current = next;
+        setView(next);
+      });
+    };
     const wheel = (e) => {
       e.preventDefault();
       const r = el.getBoundingClientRect();
-      const cur = vRef.current;
+      const cur = pending || vRef.current;
       if (e.ctrlKey || e.metaKey) {
         // (A mouse wheel's notch is a big step: at most a quarter more or
         // less each, so the zoom never jumps.)
-        zoomAt(
-          cur.z * Math.exp(clamp(-e.deltaY * 0.01, -0.22, 0.22)),
-          e.clientX - r.left,
-          e.clientY - r.top,
-        );
+        const z = clamp(cur.z * Math.exp(clamp(-e.deltaY * 0.01, -0.22, 0.22)),
+          rowsMode ? MIN_ZS : MIN_Z, MAX_Z);
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        queue({ z, x: x - (x - cur.x) * z / cur.z, y: y - (y - cur.y) * z / cur.z });
         return;
       }
       const p = [
@@ -7645,13 +7757,18 @@ export default function DesignEditor({
         });
         return;
       }
-      setView({ ...cur, x: cur.x - e.deltaX, y: cur.y - e.deltaY });
+      queue({ ...cur, x: cur.x - e.deltaX, y: cur.y - e.deltaY });
     };
     el.addEventListener('wheel', wheel, { passive: false });
-    return () => el.removeEventListener('wheel', wheel);
-    // zoomAt reads refs.
+    return () => {
+      el.removeEventListener('wheel', wheel);
+      cancelAnimationFrame(frameId);
+      clearTimeout(endGesture);
+      el.classList.remove('is-navigating');
+    };
+    // setView uses stable stage/slot refs.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, fw, fh, space, post, status, fitting]);
+  }, [kind, fw, fh, space, post, status, fitting, rowsMode, asleep, active, originalW]);
 
   /* ---------- keys ---------- */
   const keys = useRef(null);
@@ -7961,7 +8078,7 @@ export default function DesignEditor({
     if (dd.kind === 'svg') {
       const ops = [];
       for (const id of ids) {
-        const ctx = (await ask({ type: 'context', id }))?.ctx;
+        const ctx = (await ask({ type: 'context', snap: false, id }))?.ctx;
         if (!ctx?.ctm) continue;
         const m = invert(ctx.ctm);
         const el = byId(dd, id);
@@ -7978,7 +8095,7 @@ export default function DesignEditor({
       }
       return commit(ops, { merge: 'nudge' });
     }
-    const ctx = (await ask({ type: 'context', id: ids.at(-1) }))?.ctx;
+    const ctx = (await ask({ type: 'context', snap: false, id: ids.at(-1) }))?.ctx;
     if (
       ctx &&
       /^(absolute|fixed|relative)$/.test(ctx.pos) &&
@@ -7989,7 +8106,7 @@ export default function DesignEditor({
       const ops = [];
       for (const id of ids) {
         const c =
-          id === ids.at(-1) ? ctx : (await ask({ type: 'context', id }))?.ctx;
+          id === ids.at(-1) ? ctx : (await ask({ type: 'context', snap: false, id }))?.ctx;
         if (!c) continue;
         const map = {};
         if (dx) map.left = fmtNum((parseFloat(c.left) || 0) + dx, 1) + 'px';
@@ -10547,6 +10664,7 @@ export default function DesignEditor({
     const seq = opSeq.current;
     const html = await livify(previewHtml(dd));
     published.current = html;
+    stageStore.setPaperWidth(me, html);
     stageStore.setDoc(me, html, seq, docEpoch.current);
   }, [rowsMode, livify, me, stageStore]);
   // Its changes reach its previews as they're made (in place, as in its
@@ -10639,15 +10757,18 @@ export default function DesignEditor({
       !goRow ||
       goRow === wentRow.current ||
       !stageSize[0] ||
-      !world ||
+      !myRow ||
+      status !== 'ready' ||
       asleep
     )
       return;
     wentRow.current = goRow;
-    zoomToPage({ animate: !!sharedCam });
+    // A suspended WebKit animation can leave a newly selected page far
+    // outside the viewport. Anchor imported artboards immediately.
+    zoomToPage({ animate: !!sharedCam && !originalW && !document.hidden });
     // Once the stage and the site are laid out.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [goRow, stageSize[0] > 0, !!world, asleep]);
+  }, [goRow, stageSize[0] > 0, !!myRow, asleep, status]);
   /* ---------- Copy as code ---------- */
   /** Layer `id` for a developer: its code with what it needs, library
       pictures by links that work outside Fil. */
@@ -10730,10 +10851,36 @@ export default function DesignEditor({
     if (how === 'pdf')
       return pictured(
         async () => {
+          if (doc.current?.kind === 'svg') {
+            await flushEdit();
+            const root = doc.current.root;
+            const dimensions = physicalSize(root);
+            if (!dimensions)
+              throw Error('Set a valid SVG size before exporting a PDF.');
+            const svg = serialize(doc.current);
+            const paper = await choosePaper(root, dimensions);
+            if (!paper) return null;
+            const { width, height } = paper;
+            const reply = await fetch('/api/vector-pdf', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                svg,
+                width,
+                height,
+              }),
+            });
+            if (!reply.ok)
+              throw Error(
+                'Use self-contained vector shapes and outline text before exporting a vector PDF.',
+              );
+            return reply.blob();
+          }
           const { blob, scale } = await drawnPage(false);
           return pictureAsPdf(blob, scale);
         },
         (blob) => {
+          if (!blob) return;
           savePicture(blob, exportName(pageFileName(), sizeName(), 'pdf'));
           toast('Saved a PDF of the page.', { quiet: true });
         },
@@ -12656,10 +12803,15 @@ export default function DesignEditor({
     // This page's own address: its links there are marked as the page shown.
     const here = site?.pagesOf?.(base.current)?.find((x) => x.here);
     const mySlug = here ? linkSlug(here.href) : null;
+    const replaced = new Set();
     for (const i of instancesIn(dd.doc.body)) {
       const m = by.get(i.key);
       if (!m || mainHash(m) === i.hash || !i.el.isConnected) continue;
-      const r = syncedMarkup(dd.doc, i.el, m);
+      if (i.el.hasAttribute('data-pen-ref')) {
+        if ([...replaced].some((el) => el.contains(i.el))) continue;
+        replaced.add(i.el);
+      }
+      const r = syncedMarkup(dd.doc, i.el, m, by, used);
       lost += r.lost.length;
       let html = r.html;
       const box = document.createElement('template');
@@ -13516,6 +13668,29 @@ export default function DesignEditor({
             text: html,
           });
         },
+        figfile: async (out) => {
+          const source = doc.current;
+          let body = out.html;
+          const images = /data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g;
+          const urls = [...new Set(body.match(images))];
+          if (urls.length && dataApi?.pictures) {
+            if (urls.length > MAX_PICTURES) throw Error('Too many pictures in this page.');
+            const saved = await dataApi.pictures(urls);
+            const refs = new Map(urls.map((url, i) => {
+              if (!saved?.[i]?.id) throw Error('An image could not be saved.');
+              return [url, 'facet:asset/' + saved[i].id];
+            }));
+            body = body.replace(images, (url) => refs.get(url));
+          }
+          if (source !== doc.current) throw Error('The active page changed. Please select the file again.');
+          const name = out.name.slice(0, 100);
+          const { width: w, height: h } = out.bounds;
+          const fit = `@media(width < ${w}px){body{height:${h*100/w}vw;overflow:clip}body>div[data-fil-frame]{transform-origin:0 0;scale:calc(100vw / ${w}px)}}`;
+          const sheet = `<div data-fil-frame="${w} ${h}" style="position:relative;width:${w}px;height:${h}px">${body}</div>`;
+          const text = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(name)}</title><style>*{box-sizing:border-box}body{margin:0}${fit}</style></head><body>${sheet}</body></html>`;
+          if (new Blob([text]).size > 2 * 1024 * 1024) throw Error('This page exceeds 2 MB.');
+          return newPage('import', null, { name, text });
+        },
         figma: () =>
           toast(
             'In Figma, select the layers and copy them (⌘C), then paste here (⌘V).',
@@ -13997,6 +14172,8 @@ export default function DesignEditor({
           .map((f) => {
             const left = W.x + f.x * W.z,
               top = W.y + f.y * W.z;
+            if (top < -80 || top > stageSize[1] + 80 || left > stageSize[0] + 400 ||
+                left + f.w * W.z < -400) return null;
             const id = f.key + '|' + f.bp;
             // (Above it when there's room there for its name at all.)
             const above = roomy.has(id) && levels[f.bp] < 3;
@@ -14433,6 +14610,18 @@ export default function DesignEditor({
         {tabs}
         {/* A page goes out as a file, its site as a zip, or as a prompt
             for another tool (Claude Code, Lovable, v0, Cursor). */}
+        {kind === 'svg' && status === 'ready' && (
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-label="Export vector PDF"
+            data-tip="Vector PDF · Confirm print size for pixel artwork"
+            onClick={() => exportAs('pdf')}
+          >
+            <Icon name="file" />
+            <span className="dz-dl-label">Vector PDF</span>
+          </button>
+        )}
         {kind === 'html' && !isSystem ? (
           <button
             type="button"
@@ -15026,10 +15215,15 @@ export default function DesignEditor({
               <div
                 className={
                   'dz-frame' +
+                  (compositeFrame ? ' is-paper' : '') +
                   (kind === 'svg' ? ' svg' : '') +
                   (rowsMode && !live ? ' is-waking' : '')
                 }
-                style={{
+                style={compositeFrame ? {
+                  left: 0, top: 0, width: fw, height: fh, transformOrigin: '0 0',
+                  transform: 'translate3d(' + v.x + 'px,' + v.y + 'px,0) scale(' + v.z + ')',
+                  boxShadow: '0 0 0 1px var(--line-3)',
+                } : {
                   left: v.x,
                   top: v.y,
                   width: fw * v.z,
@@ -15043,7 +15237,7 @@ export default function DesignEditor({
                   sandbox="allow-scripts"
                   referrerPolicy="no-referrer"
                   srcDoc={src}
-                  style={{ width: fw, height: fh, transform: `scale(${v.z})` }}
+                  style={{ width: fw, height: fh, transform: compositeFrame ? undefined : 'scale(' + v.z + ')' }}
                 />
               </div>
               {!editing && (

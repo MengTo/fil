@@ -1660,7 +1660,7 @@ function ReviewCard({ review, onNote, onFix, onClose }) {
   // than the panel shows its score first.
   const box = useRef(null);
   useEffect(
-    () => box.current?.scrollIntoView({ block: 'start' }),
+    () => { box.current?.scrollIntoView({ block: 'start' }); },
     [!!review.busy, !!review.error],
   );
   if (review.busy)

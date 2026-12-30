@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+ <key>CFBundleName</key><string>Fil</string>
+ <key>CFBundleDisplayName</key><string>Fil</string>
+ <key>CFBundleExecutable</key><string>Fil</string>
+ <key>CFBundlePackageType</key><string>APPL</string>
+ <key>CFBundleIdentifier</key><string>org.fil.editor</string>
+ <key>CFBundleShortVersionString</key><string>1.0</string>
+ <key>CFBundleVersion</key><string>1</string>
+ <key>CFBundleDevelopmentRegion</key><string>en</string>
+ <key>CFBundleLocalizations</key><array><string>en</string><string>de</string></array>
+ <key>CFBundleIconFile</key><string>Fil.icns</string>
+ <key>LSMinimumSystemVersion</key><string>14.0</string>
+ <key>LSApplicationCategoryType</key><string>public.app-category.graphics-design</string>
+ <key>NSHighResolutionCapable</key><true/>
+ <key>NSPrincipalClass</key><string>NSApplication</string>
+ <key>NSCameraUsageDescription</key><string>Fil verwendet die Kamera für eine von dir gestartete Videoaufnahme.</string>
+ <key>NSMicrophoneUsageDescription</key><string>Fil verwendet das Mikrofon für eine von dir gestartete Tonaufnahme.</string>
+ <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+ <key>UTImportedTypeDeclarations</key><array><dict>
+  <key>UTTypeIdentifier</key><string>org.fil.editor.pen</string>
+  <key>UTTypeDescription</key><string>Pen Design</string>
+  <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+  <key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>pen</string></array></dict>
+ </dict></array>
+ <key>CFBundleDocumentTypes</key><array><dict>
+  <key>CFBundleTypeName</key><string>Pen Design</string>
+  <key>CFBundleTypeRole</key><string>Viewer</string>
+  <key>LSHandlerRank</key><string>Alternate</string>
+  <key>LSItemContentTypes</key><array><string>org.fil.editor.pen</string></array>
+ </dict></array>
+</dict></plist>

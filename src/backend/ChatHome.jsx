@@ -175,6 +175,7 @@ export default function ChatHome({
   }, []);
   const [search, setSearch] = useState('');
   const [shown, setShown] = useState(PAGE);
+  const desktop = window.webkit?.messageHandlers?.filChat;
   const why =
     capabilities && !capabilities.providers?.anthropic
       ? needsKey('anthropic', 'Chat')
@@ -206,6 +207,10 @@ export default function ChatHome({
   const boards = useBoards(pageCanvases, assets);
   async function submit(words = text) {
     const body = words.trim();
+    if (desktop && body) {
+      desktop.postMessage({ action: 'show', draft: body });
+      return;
+    }
     if (!body || sending || why || loading) return;
     setSending(true);
     try {
@@ -222,12 +227,17 @@ export default function ChatHome({
             <Icon name="spark" />
           </span>
           <h2>What do you want to make?</h2>
+          {desktop ? <p>{window.filMacLanguage === 'de' ? 'Mit deinem Abo in Codex, Claude Code oder Gemini chatten.' : 'Chat with your subscription in Codex, Claude Code or Gemini.'}</p> :
           <p>
             Ask, plan and make with Claude. Each chat gets a canvas of its own,
             where everything it makes lands as nodes you can keep working on.
-          </p>
+          </p>}
         </div>
-        {why ? (
+        {desktop ? (
+          <button type="button" className="btn btn-primary" onClick={()=>desktop.postMessage({action:'show',draft:text})}>
+            {window.filMacLanguage === 'de' ? 'Abo-Chat öffnen · ⌘4' : 'Open subscription chat · ⌘4'}
+          </button>
+        ) : why ? (
           <p className="lv-chat-off">{why}</p>
         ) : (
           <>

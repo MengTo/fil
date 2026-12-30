@@ -238,9 +238,11 @@ export function drawPage(
     fit = Infinity,
     ready = null,
     blank = '',
+    signal,
   } = {},
 ) {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(signal.reason);
     const id = ++seq;
     const frame = document.createElement('iframe');
     frame.setAttribute('sandbox', 'allow-scripts');
@@ -263,6 +265,8 @@ export function drawPage(
       if (done) return;
       done = true;
       clearTimeout(timer);
+      clearTimeout(settleTimer);
+      signal?.removeEventListener('abort', abort);
       removeEventListener('message', heard);
       frame.remove();
       if (err) reject(err);
@@ -272,15 +276,18 @@ export function drawPage(
       () => finish(new Error('The page took too long to draw.')),
       whole ? WHOLE_TIMEOUT : TIMEOUT,
     );
+    const abort = () => finish(signal.reason);
+    signal?.addEventListener('abort', abort, { once: true });
+    let settleTimer;
     const draw = () =>
-      setTimeout(
+      (settleTimer = setTimeout(
         () =>
           frame.contentWindow?.postMessage(
             { fil: 'page-shot', id, whole, blank },
             '*',
           ),
         SETTLE,
-      );
+      ));
     let told = false;
     const heard = (e) => {
       if (e.source !== frame.contentWindow) return;
@@ -396,15 +403,17 @@ export function wholePicture(asset) {
 }
 
 /** Page `asset`'s picture, drawn, or null when it has no text. */
-async function drawPageOf(asset) {
+async function drawPageOf(asset, signal) {
   let html = await pageText(asset);
+  signal?.throwIfAborted();
   if (!html) return null;
   // Its library images, by the signed links a page is shown with, and its
   // empty spots as the stand-in they show as.
   const ids = pageAssetIds(html);
   if (ids.length) await assetLinks(asset.workspace_id, ids);
+  signal?.throwIfAborted();
   html = withLinks(html, asset.workspace_id);
-  return drawPage(html);
+  return drawPage(html, { signal });
 }
 
 /** PDF `asset`'s cover, its first page as a JPEG, drawn as a dropped
@@ -459,7 +468,7 @@ async function drawDriveFile(asset) {
 /** Draws page, video, PDF or Drive file `asset` and saves the picture
     beside it. Resolves to whether it has one now (one saved meanwhile
     counts). */
-async function drawAndSave(asset) {
+async function drawAndSave(asset, signal) {
   let blob, path;
   if (asset.kind === 'file') {
     blob = await drawDriveFile(asset);
@@ -473,7 +482,7 @@ async function drawAndSave(asset) {
     if (!blob) return false;
     path = asset.storage_path + PDF_COVER;
   } else {
-    blob = await drawPageOf(asset);
+    blob = await drawPageOf(asset, signal);
     if (!blob) return false;
     path = asset.storage_path + PAGE_THUMB;
   }
@@ -489,7 +498,12 @@ async function drawAndSave(asset) {
     (`can`). One that fails isn't tried again until the next visit; one
     whose drawing twice stopped the tab, not for a week
     (unfinishedDraws.js). */
-export function usePageThumbs(assets, { can, onSaved }) {
+export function usePageThumbs(assets, { can, onSaved, editing = false }) {
+  const pageJob = useRef(null);
+  useEffect(() => {
+    if (editing) pageJob.current?.abort();
+  }, [editing]);
+  useEffect(() => () => pageJob.current?.abort(), []);
   const tried = useRef(new Set());
   const undrawn = useRef(null);
   const stuck = useRef(null);
@@ -498,7 +512,7 @@ export function usePageThumbs(assets, { can, onSaved }) {
   const saved = useRef(onSaved);
   saved.current = onSaved;
   useEffect(() => {
-    if (!can || busy.current) return;
+    if (!can || busy.current || editing) return;
     const newest = (a, b) => (a.created_at < b.created_at ? 1 : -1);
     undrawn.current ||= readUndrawn();
     stuck.current ||= stuckDraws();
@@ -530,18 +544,22 @@ export function usePageThumbs(assets, { can, onSaved }) {
     tried.current.add(next.id);
     // Kept before it starts: a drawing that stops the tab never ends.
     beginDraw(next.id);
-    drawAndSave(next)
+    const job = isPageAsset(next) ? new AbortController() : null;
+    pageJob.current = job;
+    drawAndSave(next, job?.signal)
       .then((ok) => {
         if (!ok && next.kind === 'file') markUndrawn(undrawn.current, next.id);
         if (ok) saved.current?.(next);
       })
       .catch(() => {
-        if (next.kind === 'file') markUndrawn(undrawn.current, next.id);
+        if (job?.signal.aborted) tried.current.delete(next.id);
+        else if (next.kind === 'file') markUndrawn(undrawn.current, next.id);
       })
       .finally(() => {
         endDraw(next.id);
+        pageJob.current = null;
         busy.current = false;
         setTimeout(() => setTurn((t) => t + 1), PAUSE);
       });
-  }, [assets, can, turn]);
+  }, [assets, can, turn, editing]);
 }

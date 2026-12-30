@@ -1,0 +1,24 @@
+{
+  "name": "pen-to-fil-local",
+  "version": "0.6.0",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "test": "node --test test.mjs portable.test.mjs"
+  },
+  "dependencies": {
+    "@iconify-json/feather": "1.2.1",
+    "@iconify-json/lucide": "1.2.170",
+    "@iconify-json/material-symbols": "1.2.103",
+    "@iconify-json/ph": "1.2.2",
+    "fontkit": "3.1.1",
+    "linebreak": "2.2.0",
+    "pdfkit": "0.21.0",
+    "svg-path-bbox": "2.1.0",
+    "svg-to-pdfkit": "0.1.8",
+    "svgpath": "2.8.0"
+  }
+}

@@ -77,7 +77,7 @@ const LEFT_OUT = new Set([
 ]);
 
 // The notes Claude keeps and the person's earlier chats (agentNotes.js).
-const NOTE_TOOLS = [
+export const NOTE_TOOLS = [
   {
     name: 'remember',
     description:

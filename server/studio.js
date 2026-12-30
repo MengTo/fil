@@ -233,6 +233,14 @@ import { pastedFrom, PASTED_MAX } from '../src/backend/pastedPage.js';
 import { runCover, COVER_RETRY } from './covers.js';
 // The most a page or SVG saved from the Design tab may hold.
 export const DESIGN_MAX = 2 * 1024 * 1024;
+// Large editable Pen boards routinely exceed the document limit. Keep the
+// existing cap on ordinary documents, SVGs and other code types.
+const ARTBOARD_MAX = 8 * 1024 * 1024;
+const pageLimit = (text) =>
+  typeof text === 'string' &&
+  /<body\b[^>]*>\s*<div\b[^>]*\bdata-pen-frame="/i.test(text)
+    ? ARTBOARD_MAX
+    : DESIGN_MAX;
 // A video edit's caption words as the editor saves them (captions.js).
 const CAPTIONS_BODY_MAX = TRACK_MAX + 4096;
 // A long video edit's clips as the editor saves them (videoEdits.js).
@@ -1149,7 +1157,7 @@ export async function saveVersion(
     await admin.rpc('reserve_generation_credits', {
       job_id: id,
       w: workspaceId,
-      p: null,
+      p: from?.project_id ?? null,
       u: user.id,
       medium_name: medium,
       model_name: model,
@@ -1567,7 +1575,12 @@ export async function handleStudio(
                                     : big === 'videoEdit'
                                       ? EDIT_BODY_MAX
                                       : big
-                                        ? DESIGN_MAX * 2 + 4096
+                                        ? (big === 'codeCreate' ||
+                                          big === 'designSave'
+                                            ? ARTBOARD_MAX
+                                            : DESIGN_MAX) *
+                                            2 +
+                                          4096
                                         : 12000;
     if (raw.length > most) return json({ error: 'Request too large.' }, 413);
     try {
@@ -1782,6 +1795,90 @@ export async function handleStudio(
       return json({ rows: await usageOf(admin, user.id, body) });
     }
     // Where this copy keeps its work, for Settings › About.
+    // The local workbench already authenticated the owner above. Reuse
+    // Fil's tool validators and workspace access checks without exporting a key.
+    if (body.action === 'filChatTools') {
+      const { requiresPaidAPI } = await import('../src/backend/macBilling.js');
+      const paid = body.billing === 'api';
+      if (body.name && !paid && requiresPaidAPI(body.name, body.arguments))
+        return json({
+          ok: false,
+          text: 'Paid tools are off. No charge was made.',
+        });
+      const { TOOLS } = await import('./mcpTools.js');
+      const { inWorkspace, NOTE_TOOLS } = await import('./chatTools.js');
+      const { readsFor, READ_TOOLS, SKILL_TOOLS } =
+        await import('./agentReads.js');
+      const read = [...READ_TOOLS, ...SKILL_TOOLS]
+        .filter((t) => !TOOLS.some((x) => x.name === t.name))
+        .map((t) => ({
+          name: t.name,
+          inputSchema: t.input_schema,
+          async run(ctx, args) {
+            const reader = readsFor({
+              admin,
+              allowed: [args.url || ''],
+              installs: { user, workspaceId: ctx.workspaceId, yes: true },
+            });
+            const r = await reader.run({ name: t.name, input: args });
+            return {
+              isError: !!r.is_error,
+              content: [{ type: 'text', text: String(r.content) }],
+            };
+          },
+        }));
+      const tools = [...TOOLS, ...NOTE_TOOLS, ...read];
+      if (!body.name)
+        return json({
+          tools: tools
+            .filter((t) => paid || !requiresPaidAPI(t.name))
+            .map(({ name, title, inputSchema }) => ({
+              name,
+              title,
+              required: inputSchema.required || [],
+              fields: Object.keys(inputSchema.properties || {}),
+            })),
+        });
+      const { answer, sessionFor } = await import('./mcpProtocol.js');
+      if (
+        !body.workspaceId ||
+        !canEdit((await accessIn(scoped, admin, user, body.workspaceId)).role)
+      )
+        return json({ error: 'Workspace edit access required.' }, 403);
+      const session = sessionFor({ name: 'Fil Mac' });
+      const ctx = {
+        admin,
+        user,
+        key: null,
+        client: 'Fil Mac',
+        workspaceId: body.workspaceId,
+        origin: new URL(request.url).origin,
+        startCode,
+        holds: [],
+      };
+      const response = await answer(
+        {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: {
+            name: body.name,
+            arguments: await inWorkspace(ctx, body.name, body.arguments || {}),
+          },
+        },
+        { tools, session, context: async () => ctx },
+      );
+      if (response.error) return json({ error: response.error.message }, 400);
+      const result = response.result;
+      return json({
+        ok: !result.isError,
+        text: result.content
+          .filter((x) => x.type === 'text')
+          .map((x) => x.text)
+          .join('\n')
+          .slice(0, 8000),
+      });
+    }
     if (body.action === 'about') return json({ folder: process.env.FIL_DATA });
     if (body.action === 'agentNotes') {
       // The notes Claude keeps, in Settings › Agents (server/agentNotes.js).
@@ -3339,7 +3436,7 @@ export async function handleStudio(
             ? DATA_MAX
             : kind === 'plan'
               ? PLAN_MAX
-              : DESIGN_MAX)
+              : pageLimit(text))
       )
         return json(
           {
@@ -3350,7 +3447,9 @@ export async function handleStudio(
                   ? 'Site data can be up to 2 MB.'
                   : kind === 'plan'
                     ? planProblem(text, body.format)
-                    : 'A page can be up to 2 MB.',
+                    : pageLimit(text) === ARTBOARD_MAX
+                      ? 'A Pen artboard can be up to 8 MB.'
+                      : 'A page can be up to 2 MB.',
           },
           400,
         );
@@ -3441,7 +3540,7 @@ export async function handleStudio(
           ? !uuid(body.restore) || body.text != null
           : typeof body.text !== 'string' ||
             !body.text.trim() ||
-            Buffer.byteLength(body.text, 'utf8') > DESIGN_MAX)
+            Buffer.byteLength(body.text, 'utf8') > pageLimit(body.text))
       )
         return json({ error: 'Invalid design.' }, 400);
       const access = await accessIn(scoped, admin, user, body.workspaceId);
@@ -3449,7 +3548,7 @@ export async function handleStudio(
         return json({ error: 'Editor access is required.' }, 403);
       // The caller's token reads the files, so RLS proves access.
       const fields =
-        'id,kind,name,prompt,model,mime_type,storage_path,workspace_id,archived,size_bytes';
+        'id,kind,name,prompt,model,mime_type,storage_path,workspace_id,archived,size_bytes,project_id';
       const from = take(
         await scoped
           .from('assets')
@@ -3484,7 +3583,8 @@ export async function handleStudio(
           old.kind !== from.kind ||
           isProseAsset(old) !== isProseAsset(from) ||
           old.mime_type !== from.mime_type ||
-          old.size_bytes > DESIGN_MAX
+          old.size_bytes >
+            (from.mime_type === 'text/html' ? ARTBOARD_MAX : DESIGN_MAX)
         )
           return json({ error: 'That version can’t be restored here.' }, 400);
         text = await take(
@@ -3496,6 +3596,11 @@ export async function handleStudio(
         !/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(text)
       )
         return json({ error: 'An SVG must start with <svg>.' }, 400);
+      if (
+        Buffer.byteLength(text, 'utf8') >
+        (from.mime_type === 'text/html' ? pageLimit(text) : DESIGN_MAX)
+      )
+        return json({ error: 'Invalid design size.' }, 400);
       // Site data stays readable as what it is.
       if (isDataAsset(from)) {
         const why = dataProblem(text, dataKind(from.mime_type));
